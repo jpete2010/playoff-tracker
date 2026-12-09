@@ -107,6 +107,7 @@ body.lock{overflow:hidden}
 .mt td.l{min-width:0}
 .wkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:0 14px}
 .tabs.wk button{min-width:44px;padding:0 12px}
+.sk{margin-top:26px;max-width:760px}.sk h3{margin-bottom:4px}.skh{font:700 22px/1.2 "Barlow Condensed",sans-serif;margin:4px 0 10px}.sk .sd{color:var(--mute);font-size:13px;margin-right:6px}.sackd td{background:light-dark(#fdecec,#2a1515)}
 .foot{color:var(--mute);font-size:13px}
 section+section{border-top:1px solid var(--line)}
 @media(max-width:600px){.aw{padding:12px 14px}.aw .who{font-size:20px}.grid{gap:10px}table{font-size:13px}th,td{padding:6px 7px}.pen{flex-basis:84px}}
@@ -143,6 +144,7 @@ section+section{border-top:1px solid var(--line)}
 <section class="band"><div class="wrap">
   <h2 id="poH">Playoffs</h2><p class="sub" id="poSub"></p>
   <div class="bracket" id="bracket"></div>
+  <div id="sacko"></div>
 </div></section>
 <section class="band"><div class="wrap">
   <h2>All-time record book</h2><p class="sub" id="atSub"></p>
@@ -175,6 +177,12 @@ const mgrFull=o=>(D.names[o]||'Unknown').replace(/\b\w/g,c=>c.toUpperCase());
 const SE=Object.fromEntries(D.seasons.map(s=>[s.year,s]));
 const years=D.seasons.map(s=>s.year);
 const done=g=>g.w!=='U'&&g.a!=null;
+function sackoOf(s){const by={};s.teams.forEach(t=>t.seed&&(by[t.seed]=t));const a=by[11],b=by[12];if(!a||!b)return null;
+  const sc=(id,w)=>{const g=s.games.find(g=>g.wk===w&&(g.h===id||g.a===id));return g?{v:g.h===id?g.hs:g.as,done:s.games.some(z=>z.wk===w&&z.w!=='U')}:null};
+  const wks=[...new Set(s.games.filter(g=>g.wk>s.regWeeks).map(g=>g.wk))].sort((x,y)=>x-y).slice(0,3);
+  let wa=0,wb=0;const W=wks.map(w=>{const x=sc(a.id,w),y=sc(b.id,w);const r={wk:w,sa:x?.v,sb:y?.v,done:!!(x&&y&&x.done&&y.done)};
+    if(r.done&&wa<2&&wb<2){if(r.sa>r.sb){wa++;r.win='a'}else if(r.sb>r.sa){wb++;r.win='b'}}return r});
+  const loser=wa>=2?b:wb>=2?a:null;return {a,b,wks:W,wa,wb,loser,projected:!wks.length}}
 const champOf=s=>{const t=s.teams.find(t=>t.fin===1);return t};
 
 function seasonStats(s){
@@ -382,7 +390,14 @@ async function openMatchup(y,wk,ha,aa,rd){
 }
 function closeMatchup(){document.getElementById('ov2').hidden=true;document.body.classList.remove('lock');mpLast&&mpLast.focus&&mpLast.focus()}
 
-function renderBracket(s){
+function renderSacko(s){const k=sackoOf(s),el=document.getElementById('sacko');if(!k){el.innerHTML='';return}
+  const nm=t=>`<span class="sd">${t.seed}</span>${esc(t.name)}<span class="mn">${esc(mgrFull(t.o))}</span>`;
+  const head=k.loser?`${esc(k.loser.name)} (${esc(mgr(k.loser.o))}) took the Sacko`:k.projected?`If the season ended today: ${esc(mgr(k.a.o))} vs ${esc(mgr(k.b.o))}`:`Series ${k.wa}-${k.wb}`;
+  el.innerHTML=`<div class="sk"><h3>Sacko series <span class="note">best of three, 11 seed vs 12 seed, weekly scores</span></h3><p class="skh">${head}</p>
+  <div class="scroll"><table><thead><tr><th class="l">Team</th>${k.wks.length?k.wks.map(w=>`<th>Week ${w.wk}</th>`).join(''):`<th>Weeks ${s.regWeeks+1}-${s.regWeeks+3}</th>`}<th>Wins</th></tr></thead><tbody>
+  ${[['a',k.a,k.wa],['b',k.b,k.wb]].map(([side,t,wn])=>`<tr class="${k.loser===t?'sackd':''}"><td class="l">${nm(t)}</td>${k.wks.length?k.wks.map(w=>`<td class="${w.win===side?'pos':''}">${w.sa!=null&&(w.done||w.sa>0)?f2(side==='a'?w.sa:w.sb):'<span class="note">-</span>'}</td>`).join(''):'<td class="note">-</td>'}<td><b>${wn}</b></td></tr>`).join('')}
+  </tbody></table></div><p class="note">Played on each team's weekly score, regardless of who ESPN matches them against. First to two wins; the loser gets the Sacko.</p></div>`}
+function renderBracket(s){renderSacko(s);
   const b=bracketOf(s),el=document.getElementById('bracket'),T=Object.fromEntries(s.teams.map(t=>[t.id,t]));
   document.getElementById('poH').textContent=`${year} playoffs: the chase for the Big R Memorial Trophy`;
   if(!b){el.innerHTML='<p class="note">No playoff data for this season.</p>';document.getElementById('poSub').textContent='';return}
@@ -406,7 +421,7 @@ function allTime(){
   const H={};const sides=[];
   D.seasons.forEach(s=>{const T=Object.fromEntries(s.teams.map(t=>[t.id,t]));const fin=!!champOf(s);
     s.teams.forEach(t=>{const m=get(t.o);m.seasons++;m.w+=t.w;m.l+=t.l;m.t+=t.t;m.pf+=t.pf;m.gp+=t.w+t.l+t.t;
-      if(t.seed&&t.seed<=s.playoffTeams&&fin)m.po++;if(fin){m.fins.push(t.fin);m.best=Math.min(m.best,t.fin);if(t.fin===1)m.titles++;if(t.fin===2)m.ru++;if(t.fin===s.teams.length)m.last++}});
+      if(t.seed&&t.seed<=s.playoffTeams&&fin)m.po++;if(fin){m.fins.push(t.fin);m.best=Math.min(m.best,t.fin);if(t.fin===1)m.titles++;if(t.fin===2)m.ru++;}});const sk=sackoOf(s);if(sk&&sk.loser)get(sk.loser.o).last++;
     s.games.filter(done).forEach(g=>{const h=T[g.h],a=T[g.a];
       if(g.tier==='R'||g.tier==='W'){[[h.o,a.o,g.w==='H'],[a.o,h.o,g.w==='A']].forEach(([x,y,win])=>{const k=x+'|'+y;const r=H[k]||(H[k]={w:0,l:0});if(g.w==='T');else if(win)r.w++;else r.l++})}
       sides.push({y:s.year,wk:g.wk,tier:g.tier,t:h,s:g.hs,op:a,os:g.as,win:g.w==='H'},{y:s.year,wk:g.wk,tier:g.tier,t:a,s:g.as,op:h,os:g.hs,win:g.w==='A'})})});
@@ -429,7 +444,7 @@ function renderAT(){
     el.innerHTML=`<div class="scroll"><table id="atT"><thead><tr>${cols.map(([k,l,left])=>`<th class="${left?'l':''}" data-k="${k}">${l}${k===atSort?(atDir<0?' ▾':' ▴'):''}</th>`).join('')}</tr></thead><tbody>${ms.map(m=>`<tr class="${m.o===ME_OWNER?'me':''}">${cols.map(([k])=>cell(m,k)).join('')}</tr>`).join('')}</tbody></table></div><p class="note">Win % and points per game are regular season. Playoffs counts trips to the winners' bracket.</p>`;
   } else if(atTab==='champs'){
     el.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th class="l">Season</th><th class="l">Big R Memorial Trophy</th><th class="l">Runner-up</th><th class="l">Sacko</th></tr></thead><tbody>${[...D.seasons].reverse().map(s=>{
-      const by=f=>s.teams.find(t=>t.fin===f),c=by(1),r=by(2),l=by(s.teams.length);const td=t=>`<td class="l">${t?`<span class="tn">${esc(t.name)}</span><span class="mn">${esc(mgrFull(t.o))}, ${t.w}-${t.l}${t.t?'-'+t.t:''}</span>`:'<span class="note">In progress</span>'}</td>`;
+      const by=f=>s.teams.find(t=>t.fin===f),c=by(1),r=by(2),l=(sackoOf(s)||{}).loser;const td=t=>`<td class="l">${t?`<span class="tn">${esc(t.name)}</span><span class="mn">${esc(mgrFull(t.o))}, ${t.w}-${t.l}${t.t?'-'+t.t:''}</span>`:'<span class="note">In progress</span>'}</td>`;
       return `<tr><td class="l"><span class="tn">${s.year}</span></td>${td(c)}${td(r)}${td(l)}</tr>`}).join('')}</tbody></table></div>`;
   } else if(atTab==='records'){
     const S=AT.sides,lab=x=>`${esc(x.t.name)} (${esc(mgr(x.t.o))}), ${x.y} week ${x.wk}`;
