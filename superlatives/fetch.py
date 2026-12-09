@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Pull every season of the ESPN league and print the superlatives page's data JSON.
+ESPN cookies come from the ESPN_COOKIE env var (GitHub) or the environment's network secret (Claude cloud)."""
+import json, os, sys, urllib.request, datetime, statistics, collections
+
+LEAGUE, SEASON = 753911, 2026
+BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl"
+HDRS = {"User-Agent": "Mozilla/5.0", "Accept": "application/json"}
+if os.environ.get("ESPN_COOKIE"):
+    HDRS["Cookie"] = os.environ["ESPN_COOKIE"]
+
+
+def get(url):
+    try:
+        return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=HDRS), timeout=60))
+    except urllib.error.HTTPError as e:
+        sys.exit(f"ESPN returned {e.code} for {url.split('?')[0]}")
+
+
+def season_url(y, views, extra=""):
+    v = "&".join(f"view={x}" for x in views)
+    if y < 2018:
+        return f"{BASE}/leagueHistory/{LEAGUE}?seasonId={y}&{v}{extra}"
+    return f"{BASE}/seasons/{y}/segments/0/leagues/{LEAGUE}?{v}{extra}"
+
+
+def load(y, views, extra=""):
+    d = get(season_url(y, views, extra))
+    return d[0] if isinstance(d, list) else d
+
+
+r2 = lambda x: round((x or 0) * 100) / 100
+cur = load(SEASON, ["mTeam", "mMatchupScore", "mSettings", "mStatus"])
+years = sorted(set(cur["status"].get("previousSeasons", [])) | {SEASON})
+
+names = {}
+seasons = {}
+for y in years:
+    d = cur if y == SEASON else load(y, ["mTeam", "mMatchupScore", "mSettings"])
+    for m in d.get("members", []):
+        names[m["id"]] = f"{m.get('firstName', '').strip()} {m.get('lastName', '').strip()}".strip() or m.get("displayName")
+    ss = d["settings"]["scheduleSettings"]
+    teams = []
+    for t in d["teams"]:
+        rec = t["record"]["overall"]
+        tc = t.get("transactionCounter") or {}
+        teams.append({"id": t["id"], "o": t.get("primaryOwner") or (t.get("owners") or ["?"])[0],
+                      "name": (t.get("name") or f"{t.get('location', '')} {t.get('nickname', '')}").strip(),
+                      "w": rec["wins"], "l": rec["losses"], "t": rec["ties"], "pf": r2(rec["pointsFor"]), "pa": r2(rec["pointsAgainst"]),
+                      "seed": t.get("playoffSeed"), "fin": t.get("rankCalculatedFinal") or 0, "div": t.get("divisionId"),
+                      "adds": tc.get("acquisitions", 0), "trades": tc.get("trades", 0), "moves": tc.get("moveToActive", 0)})
+    games = []
+    for m in d.get("schedule", []):
+        h, a = m.get("home"), m.get("away")
+        g = {"wk": m["matchupPeriodId"], "tier": {"NONE": "R", "WINNERS_BRACKET": "W", "WINNERS_CONSOLATION_LADDER": "WC",
+                                                  "LOSERS_CONSOLATION_LADDER": "LC"}.get(m.get("playoffTierType", "NONE"), "X"),
+             "h": h["teamId"], "hs": r2(h.get("totalPoints")), "w": {"HOME": "H", "AWAY": "A", "TIE": "T"}.get(m.get("winner"), "U")}
+        if a:
+            g.update(a=a["teamId"], **{"as": r2(a.get("totalPoints"))})
+        games.append(g)
+    seasons[y] = {"year": y, "league": d["settings"]["name"], "regWeeks": ss["matchupPeriodCount"],
+                  "playoffTeams": ss["playoffTeamCount"], "divisions": [v["name"] for v in ss.get("divisions", [])],
+                  "teams": teams, "games": games}
+
+# ---- current season lineup detail (box scores) ----
+SLOTS = {0: [1], 2: [2], 4: [3], 6: [4], 16: [16], 17: [5], 23: [2, 3, 4]}  # lineup slot -> eligible default positions
+counts = {int(k): v for k, v in cur["settings"]["rosterSettings"]["lineupSlotCounts"].items() if v and int(k) in SLOTS}
+order = [s for s in (0, 2, 4, 6, 16, 17, 23) if s in counts]
+POS = {1: "QB", 2: "RB", 3: "WR", 4: "TE", 5: "K", 16: "D/ST"}
+lineups = []   # per team-week: actual, optimal
+pweeks = []    # notable player weeks
+done_weeks = sorted({g["wk"] for g in seasons[SEASON]["games"] if g["tier"] == "R" and g["w"] != "U"})
+for wk in done_weeks:
+    b = load(SEASON, ["mMatchupScore", "mBoxscore"], f"&scoringPeriodId={wk}")
+    for m in b["schedule"]:
+        if m["matchupPeriodId"] != wk:
+            continue
+        for side in ("home", "away"):
+            t = m.get(side)
+            if not t or "rosterForCurrentScoringPeriod" not in t:
+                continue
+            pl = []
+            for e in t["rosterForCurrentScoringPeriod"]["entries"]:
+                p = e["playerPoolEntry"]
+                pl.append({"n": p["player"]["fullName"], "pos": p["player"]["defaultPositionId"],
+                           "pts": r2(p.get("appliedStatTotal")), "start": e["lineupSlotId"] not in (20, 21)})
+            actual = r2(sum(x["pts"] for x in pl if x["start"]))
+            pool = sorted(pl, key=lambda x: -x["pts"])
+            used, opt = set(), 0
+            for s in order:
+                for _ in range(counts[s]):
+                    for i, x in enumerate(pool):
+                        if i not in used and x["pos"] in SLOTS[s]:
+                            used.add(i); opt += x["pts"]; break
+            lineups.append({"wk": wk, "tid": t["teamId"], "act": actual, "opt": r2(opt)})
+            for x in pl:
+                pweeks.append({"wk": wk, "tid": t["teamId"], "n": x["n"], "pos": POS.get(x["pos"], "?"), "pts": x["pts"], "start": x["start"]})
+
+starters = [p for p in pweeks if p["start"]]
+benched = [p for p in pweeks if not p["start"]]
+mvp = {}
+for p in starters:
+    k = (p["tid"], p["n"])
+    mvp[k] = mvp.get(k, 0) + p["pts"]
+team_mvp = {}
+for (tid, n), v in mvp.items():
+    if v > team_mvp.get(tid, ("", -1e9))[1]:
+        team_mvp[tid] = (n, r2(v))
+
+out = {"leagueId": LEAGUE, "season": SEASON,
+       "updatedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+       "names": names, "seasons": [seasons[y] for y in years],
+       "lineups": lineups,
+       "topPlayerWeeks": sorted(starters, key=lambda p: -p["pts"])[:10],
+       "worstStarts": sorted(starters, key=lambda p: p["pts"])[:10],
+       "benchBlunders": sorted(benched, key=lambda p: -p["pts"])[:10],
+       "teamMvp": {str(k): {"n": v[0], "pts": v[1]} for k, v in team_mvp.items()}}
+print(json.dumps(out, separators=(",", ":")))
