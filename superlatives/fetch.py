@@ -82,8 +82,11 @@ for wk in done_weeks:
             pl = []
             for e in t["rosterForCurrentScoringPeriod"]["entries"]:
                 p = e["playerPoolEntry"]
+                proj = next((st.get("appliedTotal") for st in p["player"].get("stats", [])
+                             if st.get("statSourceId") == 1 and st.get("scoringPeriodId") == wk), None)
                 pl.append({"pid": p["player"]["id"], "n": p["player"]["fullName"], "pos": p["player"]["defaultPositionId"],
-                           "pts": r2(p.get("appliedStatTotal")), "start": e["lineupSlotId"] not in (20, 21)})
+                           "pts": r2(p.get("appliedStatTotal")), "proj": r2(proj) if proj is not None else None,
+                           "start": e["lineupSlotId"] not in (20, 21)})
             actual = r2(sum(x["pts"] for x in pl if x["start"]))
             pool = sorted(pl, key=lambda x: -x["pts"])
             used, opt = set(), 0
@@ -92,9 +95,9 @@ for wk in done_weeks:
                     for i, x in enumerate(pool):
                         if i not in used and x["pos"] in SLOTS[s]:
                             used.add(i); opt += x["pts"]; break
-            lineups.append({"wk": wk, "tid": t["teamId"], "act": actual, "opt": r2(opt)})
+            lineups.append({"wk": wk, "tid": t["teamId"], "act": actual, "opt": r2(opt), "proj": r2(t.get("totalProjectedPoints"))})
             for x in pl:
-                pweeks.append({"pid": x["pid"], "wk": wk, "tid": t["teamId"], "n": x["n"], "pos": POS.get(x["pos"], "?"), "pts": x["pts"], "start": x["start"]})
+                pweeks.append({"pid": x["pid"], "wk": wk, "tid": t["teamId"], "n": x["n"], "pos": POS.get(x["pos"], "?"), "pts": x["pts"], "proj": x["proj"], "start": x["start"]})
 
 starters = [p for p in pweeks if p["start"]]
 benched = [p for p in pweeks if not p["start"]]
@@ -134,10 +137,10 @@ pickups = [x for x in pickups if (x["tid"], x["pid"]) not in draft]  # drafted, 
 latest = max(done_weeks) if done_weeks else 0
 rosters = {}
 for p in pweeks:
-    r = rosters.setdefault(p["tid"], {}).setdefault(p["pid"], {"n": p["n"], "pos": p["pos"], "wks": 0, "st": 0, "sp": 0, "bp": 0, "first": p["wk"], "last": p["wk"]})
+    r = rosters.setdefault(p["tid"], {}).setdefault(p["pid"], {"n": p["n"], "pos": p["pos"], "wks": 0, "st": 0, "sp": 0, "bp": 0, "first": p["wk"], "last": p["wk"], "spj": 0})
     r["wks"] += 1; r["first"] = min(r["first"], p["wk"]); r["last"] = max(r["last"], p["wk"])
     if p["start"]:
-        r["st"] += 1; r["sp"] += p["pts"]
+        r["st"] += 1; r["sp"] += p["pts"]; r["spj"] += p["proj"] or 0
     else:
         r["bp"] += p["pts"]
 roster_out = {}
@@ -151,7 +154,7 @@ for tid, ps in rosters.items():
             how = f"{a['how']}, week {a['wk']}"
         else:
             how = "Trade"
-        rows.append({"n": r["n"], "pos": r["pos"], "how": how, "wks": r["wks"], "st": r["st"], "sp": r2(r["sp"]), "bp": r2(r["bp"]),
+        rows.append({"n": r["n"], "pos": r["pos"], "how": how, "wks": r["wks"], "st": r["st"], "sp": r2(r["sp"]), "spj": r2(r["spj"]), "bp": r2(r["bp"]),
                      "on": r["last"] == latest, "span": f"{r['first']}-{r['last']}" if r["first"] != r["last"] else str(r["first"])})
     rows.sort(key=lambda x: -(x["sp"] + x["bp"]))
     roster_out[str(tid)] = rows
@@ -177,6 +180,8 @@ out = {"leagueId": LEAGUE, "season": SEASON,
        "lineups": lineups,
        "topPlayerWeeks": sorted(starters, key=lambda p: -p["pts"])[:10],
        "worstStarts": sorted(starters, key=lambda p: p["pts"])[:10],
+       "booms": sorted([p for p in starters if p["proj"] is not None], key=lambda p: -(p["pts"] - p["proj"]))[:5],
+       "busts": sorted([p for p in starters if p["proj"] is not None], key=lambda p: p["pts"] - p["proj"])[:5],
        "benchBlunders": sorted(benched, key=lambda p: -p["pts"])[:10],
        "teamMvp": {str(k): {"n": v[0], "pts": v[1]} for k, v in team_mvp.items()},
        "pickups": pickups,

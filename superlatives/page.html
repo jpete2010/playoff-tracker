@@ -95,7 +95,7 @@ section+section{border-top:1px solid var(--line)}
   <div class="grid" id="awards"></div>
 </div></section>
 <section class="band"><div class="wrap">
-  <h2 id="stH">Season stats</h2><p class="sub">All-play is the record a team would have if it played everyone every week. Luck is actual wins minus all-play wins. Team MVP is the most points scored as a starter. Team LVP is the fewest points per start among players started 3 or more times, not counting kickers and defenses. Pickup pts is everything the team's waiver and free-agent adds scored in its starting lineup. Click a team name to see everyone who's been on its roster. Click a column to sort.</p>
+  <h2 id="stH">Season stats</h2><p class="sub">All-play is the record a team would have if it played everyone every week. Luck is actual wins minus all-play wins. Team MVP is the most points scored as a starter. Team LVP is the fewest points per start among players started 3 or more times, not counting kickers and defenses. Pickup pts is everything the team's waiver and free-agent adds scored in its starting lineup. Proj pts is the sum of ESPN's pregame projections for each week's starters; Proj W-L is the record if every game went the way ESPN projected. Click a team name to see everyone who's been on its roster. Click a column to sort.</p>
   <div class="scroll"><table id="stats"></table></div>
 </div></section>
 <section class="band" id="pkSec"><div class="wrap">
@@ -116,7 +116,7 @@ section+section{border-top:1px solid var(--line)}
   <h2 id="rpH"></h2><p class="sub" id="rpSub"></p>
   <div class="src" id="rpSrc"></div>
   <div class="scroll"><table id="rpT"></table></div>
-  <p class="note">Points count only weeks the player was on this team. Started points are what counted toward the team's score.</p>
+  <p class="note">Points count only weeks the player was on this team. Started points are what counted toward the team's score; projected is ESPN's pregame projection for those same starts.</p>
 </div></div>
 <footer class="band"><div class="wrap foot" id="foot"></div></footer>
 <script id="seed" type="application/json">/*DATA*/</script>
@@ -143,8 +143,9 @@ function seasonStats(s){
   Object.values(T).forEach(t=>{const n=t.sc.length||1;t.gp=t.sc.length;t.avg=t.sc.reduce((a,b)=>a+b,0)/n;t.hi=t.sc.length?Math.max(...t.sc):0;t.lo=t.sc.length?Math.min(...t.sc):0;
     t.sd=Math.sqrt(t.sc.reduce((a,b)=>a+(b-t.avg)**2,0)/n);const apg=t.apw+t.apl||1;t.apx=t.apw/apg*t.gp;t.luck=t.w-t.apx;
     let best=0,c=0;t.res.forEach(r=>{c=r==='W'?c+1:0;best=Math.max(best,c)});t.streak=best});
-  if(s.year===D.season){const L={};D.lineups.forEach(l=>{const x=L[l.tid]||(L[l.tid]={a:0,o:0});x.a+=l.act;x.o+=l.opt});
-    Object.entries(L).forEach(([id,x])=>{T[id].eff=x.o?x.a/x.o:null;T[id].bench=x.o-x.a});
+  if(s.year===D.season){const L={},PJ={};D.lineups.forEach(l=>{const x=L[l.tid]||(L[l.tid]={a:0,o:0,p:0});x.a+=l.act;x.o+=l.opt;x.p+=l.proj||0;PJ[l.wk+'|'+l.tid]=l.proj});
+    Object.entries(L).forEach(([id,x])=>{T[id].eff=x.o?x.a/x.o:null;T[id].bench=x.o-x.a});Object.entries(L).forEach(([id,x])=>{T[id].proj=x.p;T[id].vsp=x.a-x.p;T[id].pw=0;T[id].pl=0});
+    reg.forEach(g=>{const hp=PJ[g.wk+'|'+g.h],ap=PJ[g.wk+'|'+g.a];if(hp==null||ap==null)return;g.hp=hp;g.ap=ap;if(hp>ap){T[g.h].pw++;T[g.a].pl++}else if(ap>hp){T[g.a].pw++;T[g.h].pl++}});
     Object.entries(D.teamMvp||{}).forEach(([id,m])=>T[id]&&(T[id].mvp=m));const PK={};(D.pickups||[]).forEach(p=>PK[p.tid]=(PK[p.tid]||0)+p.pts);Object.keys(T).forEach(id=>T[id].pkpts=PK[id]||0);Object.entries(D.teamLvp||{}).forEach(([id,m])=>T[id]&&(T[id].lvp=m))}
   return {T,reg,weeks};
 }
@@ -175,6 +176,12 @@ function awards(s,st){
     const p=D.benchBlunders[0];if(p)A.push({lab:'Bench Blunder of the Year',...tl(T[p.tid]),fig:`${p.n} (${p.pos}) scored ${f1(p.pts)} on the bench, week ${p.wk}`,why:'Biggest single bench performance'});
     const q=D.topPlayerWeeks[0];if(q)A.push({lab:'Player of the Week, All Year',...tl(T[q.tid]),fig:`${q.n} (${q.pos}) put up ${f1(q.pts)} in week ${q.wk}`,why:'Best single starter performance'});
     const sk=(D.pickups||[]).filter(p=>!['K','D/ST'].includes(p.pos))[0];if(sk&&T[sk.tid])A.push({lab:'Waiver Wire Steal',...tl(T[sk.tid]),fig:`${sk.n} (${sk.pos}), added week ${sk.wk}: ${f1(sk.pts)} pts in ${sk.starts} starts`,why:'Most starting points from a pickup'});
+    t=by('vsp');A.push({lab:'Overachiever',...tl(t),fig:`${f1(t.vsp)} points above ESPN's projections`,why:'Beat projections by the most'});
+    t=by('vsp',1);A.push({lab:'Underachiever',...tl(t),fig:`${f1(-t.vsp)} points below ESPN's projections`,why:'Fell short of projections by the most'});
+    const up=reg.filter(g=>g.hp!=null&&g.w!=='T').map(g=>{const hw=g.w==='H';return {wid:hw?g.h:g.a,lid:hw?g.a:g.h,gap:hw?g.ap-g.hp:g.hp-g.ap,wk:g.wk}}).sort((a,b)=>b.gap-a.gap)[0];
+    if(up&&up.gap>0)A.push({lab:'Biggest Upset',...tl(T[up.wid]),fig:`Beat ${nm(up.lid)} in week ${up.wk} as a ${f1(up.gap)}-point underdog`,why:"Won while ESPN projected the biggest loss"});
+    const bm=(D.booms||[])[0];if(bm)A.push({lab:'Out of Nowhere',...tl(T[bm.tid]),fig:`${bm.n} (${bm.pos}) scored ${f1(bm.pts)} on a ${f1(bm.proj)} projection, week ${bm.wk}`,why:'Starter who beat his projection by the most'});
+    const bs=(D.busts||[])[0];if(bs)A.push({lab:'Bust of the Year',...tl(T[bs.tid]),fig:`${bs.n} (${bs.pos}) scored ${f1(bs.pts)} on a ${f1(bs.proj)} projection, week ${bs.wk}`,why:'Starter who missed his projection by the most'});
     const lv=ts.filter(t=>t.lvp).sort((a,b)=>a.lvp.ppg-b.lvp.ppg)[0];if(lv)A.push({lab:'LVP of the Year',...tl(lv),fig:`${lv.lvp.n} (${lv.lvp.pos}): ${f1(lv.lvp.ppg)} a start over ${lv.lvp.g} starts`,why:'Lowest points per start, 3+ starts, no K or D/ST'});
     const z=D.worstStarts[0];if(z)A.push({lab:'Dud of the Year',...tl(T[z.tid]),fig:`Started ${z.n} (${z.pos}) for ${f1(z.pts)} in week ${z.wk}`,why:'Worst starter performance'});
   }
@@ -227,13 +234,13 @@ function renderStats(st,s){
   const ts=Object.values(st.T),hasL=ts.some(t=>t.eff!=null),hasA=ts.some(t=>t.adds);
   const cols=[['name','Team',1],['w','W-L'],['pf','PF'],['pa','PA'],['avg','Avg'],['hi','High'],['lo','Low'],['apw','All-play'],['luck','Luck'],['streak','Best streak']];
   if(!live(s))cols.splice(1,0,['fin','Finish']);
-  if(hasL)cols.push(['eff','Lineup %'],['bench','Bench pts']);if(hasA)cols.push(['adds','Adds'],['trades','Trades']);if(hasL)cols.push(['pkpts','Pickup pts']);if(hasL)cols.push(['mvpn','Team MVP',1],['lvpn','Team LVP',1]);
+  if(hasL)cols.push(['proj','Proj pts'],['vsp','vs proj'],['pw','Proj W-L'],['eff','Lineup %'],['bench','Bench pts']);if(hasA)cols.push(['adds','Adds'],['trades','Trades']);if(hasL)cols.push(['pkpts','Pickup pts']);if(hasL)cols.push(['mvpn','Team MVP',1],['lvpn','Team LVP',1]);
   ts.forEach(t=>{t.mvpn=t.mvp?t.mvp.n:'';t.lvpn=t.lvp?t.lvp.n:''});
   const rows=[...ts].sort((a,b)=>{const k=sortKey;let x=a[k],y=b[k];if(k==='fin'){x=x||99;y=y||99;return (x-y)*-sortDir}
     if(typeof x==='string')return sortDir*-(x.localeCompare(y));return sortDir*((x??-1e9)-(y??-1e9))||(b.pf-a.pf)});
   const cell=(t,k)=>{switch(k){case 'name':return `<td class="l">${s.year===D.season&&D.rosters&&D.rosters[t.id]?`<button class="tbtn" data-tid="${t.id}">${esc(t.name)}</button>`:`<span class="tn">${esc(t.name)}</span>`}<span class="mn">${esc(mgrFull(t.o))}</span></td>`;
     case 'w':return `<td>${t.w}-${t.l}${t.t?'-'+t.t:''}</td>`;case 'fin':return `<td>${t.fin||''}</td>`;
-    case 'apw':return `<td>${t.apw}-${t.apl}</td>`;case 'luck':return `<td class="${t.luck>0.05?'pos':t.luck<-0.05?'neg':''}">${t.luck>0?'+':''}${f1(t.luck)}</td>`;
+    case 'pw':return `<td>${t.pw!=null?t.pw+'-'+t.pl:''}</td>`;case 'vsp':return `<td class="${t.vsp>0?'pos':t.vsp<0?'neg':''}">${t.vsp!=null?(t.vsp>0?'+':'')+f1(t.vsp):''}</td>`;case 'apw':return `<td>${t.apw}-${t.apl}</td>`;case 'luck':return `<td class="${t.luck>0.05?'pos':t.luck<-0.05?'neg':''}">${t.luck>0?'+':''}${f1(t.luck)}</td>`;
     case 'eff':return `<td>${t.eff!=null?(t.eff*100).toFixed(1)+'%':''}</td>`;case 'mvpn':return `<td class="l">${t.mvp?esc(t.mvp.n)+'<span class="mn">'+f1(t.mvp.pts)+' pts</span>':''}</td>`;
     case 'lvpn':return `<td class="l">${t.lvp?esc(t.lvp.n)+'<span class="mn">'+f1(t.lvp.ppg)+' per start ('+t.lvp.g+')</span>':''}</td>`;
     case 'streak':case 'adds':case 'trades':return `<td>${t[k]??''}</td>`;default:return `<td>${f1(t[k]||0)}</td>`}};
@@ -253,15 +260,15 @@ let rpTid=null,rpSort='tot',rpDir=-1,rpLast=null;
 function openRoster(tid){rpTid=tid;rpLast=document.activeElement;renderRoster();const ov=document.getElementById('ov');ov.hidden=false;document.body.classList.add('lock');ov.querySelector('.panel').focus()}
 function closeRoster(){document.getElementById('ov').hidden=true;document.body.classList.remove('lock');rpLast&&rpLast.focus&&rpLast.focus()}
 function renderRoster(){
-  const s=SE[D.season],t=s.teams.find(x=>x.id===rpTid),R=(D.rosters[rpTid]||[]).map(r=>({...r,tot:r.sp+r.bp,src:r.how.split(',')[0]}));
+  const s=SE[D.season],t=s.teams.find(x=>x.id===rpTid),R=(D.rosters[rpTid]||[]).map(r=>({...r,tot:r.sp+r.bp,spj:r.spj||0,dif:r.sp-(r.spj||0),src:r.how.split(',')[0]}));
   document.getElementById('rpH').textContent=t.name;
   document.getElementById('rpSub').textContent=`${mgrFull(t.o)} · ${t.w}-${t.l}${t.t?'-'+t.t:''} · ${R.length} players used in ${D.season}`;
   const grp=k=>R.filter(r=>r.src===k||(k==='Pickups'&&(r.src==='Free agent'||r.src==='Waivers'))).reduce((a,r)=>a+r.sp,0);
   const tot=R.reduce((a,r)=>a+r.sp,0)||1;
   document.getElementById('rpSrc').innerHTML=[['Drafted','From the draft'],['Pickups','From pickups'],['Trade','From trades']].map(([k,l])=>{const v=grp(k);return `<div><span class="note">${l}</span><b>${f1(v)}</b><span class="note">${Math.round(v/tot*100)}% of started points</span></div>`}).join('');
-  const cols=[['n','Player',1],['how','How acquired',1],['span','Weeks'],['st','Starts'],['sp','Pts started'],['bp','Pts benched'],['tot','Total']];
+  const cols=[['n','Player',1],['how','How acquired',1],['span','Weeks'],['st','Starts'],['sp','Pts started'],['spj','Proj started'],['dif','vs proj'],['bp','Pts benched'],['tot','Total']];
   R.sort((a,b)=>{const k=rpSort;if(k==='n'||k==='how')return rpDir*-String(a[k]).localeCompare(b[k]);if(k==='span')return rpDir*(a.wks-b.wks);return rpDir*(a[k]-b[k])});
-  document.getElementById('rpT').innerHTML=`<thead><tr>${cols.map(([k,l,left])=>`<th class="${left?'l':''}" data-k="${k}">${l}${k===rpSort?(rpDir<0?' ▾':' ▴'):''}</th>`).join('')}</tr></thead><tbody>${R.map(r=>`<tr class="${r.on?'':'gone'}"><td class="l"><span class="tn">${esc(r.n)}</span><span class="mn">${esc(r.pos)}${r.on?'':', no longer on team'}</span></td><td class="l">${esc(r.how)}</td><td>${esc(r.span)}</td><td>${r.st}</td><td>${f1(r.sp)}</td><td>${f1(r.bp)}</td><td>${f1(r.tot)}</td></tr>`).join('')}</tbody>`;
+  document.getElementById('rpT').innerHTML=`<thead><tr>${cols.map(([k,l,left])=>`<th class="${left?'l':''}" data-k="${k}">${l}${k===rpSort?(rpDir<0?' ▾':' ▴'):''}</th>`).join('')}</tr></thead><tbody>${R.map(r=>`<tr class="${r.on?'':'gone'}"><td class="l"><span class="tn">${esc(r.n)}</span><span class="mn">${esc(r.pos)}${r.on?'':', no longer on team'}</span></td><td class="l">${esc(r.how)}</td><td>${esc(r.span)}</td><td>${r.st}</td><td>${f1(r.sp)}</td><td>${r.st?f1(r.spj):''}</td><td class="${r.st?(r.dif>0?'pos':r.dif<0?'neg':''):''}">${r.st?(r.dif>0?'+':'')+f1(r.dif):''}</td><td>${f1(r.bp)}</td><td>${f1(r.tot)}</td></tr>`).join('')}</tbody>`;
 }
 const live=s=>s.year===D.season&&!champOf(s);
 
