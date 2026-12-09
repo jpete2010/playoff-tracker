@@ -58,8 +58,8 @@ function render() {
     const side = (t, s, pj, on) => '<div class="side' + (on ? ' win' : '') + '"><span class="nm">' + esc(t.name) + '</span><span class="sc">' + s.toFixed(1) + '</span><span class="pr">Projected ' + pj.toFixed(1) + '</span></div>';
     const btn = (v, label) => '<button data-k="' + key(g) + '" data-v="' + v + '" aria-pressed="' + (pk === v) + '">' + esc(label) + '</button>';
     return '<article class="g">' + side(h, g.hs, g.hp ?? 0, res === 'H') + side(a, g.as, g.ap ?? 0, res === 'A')
-      + '<div class="pr" style="margin-top:6px">ESPN win chance: ' + esc(h.abbrev) + ' ' + hp + '%, ' + esc(a.abbrev) + ' ' + (100 - hp) + '%</div><div class="wp" title="ESPN win probability" aria-label="' + esc(h.abbrev) + ' ' + hp + '% to win"><i style="width:' + hp + '%"></i></div>'
-      + '<div class="pick">' + btn('H', h.abbrev + ' wins') + btn('', res === 'N' ? 'Not started' : 'Live') + btn('A', a.abbrev + ' wins') + '</div></article>';
+      + '<div class="pr" style="margin-top:6px">ESPN win chance: ' + esc(h.name) + ' ' + hp + '%, ' + esc(a.name) + ' ' + (100 - hp) + '%</div><div class="wp" title="ESPN win probability" aria-label="' + esc(h.name) + ' ' + hp + '% to win"><i style="width:' + hp + '%"></i></div>'
+      + '<div class="pick">' + btn('H', h.name + ' wins') + btn('', res === 'N' ? 'Not started' : 'Live') + btn('A', a.name + ' wins') + '</div></article>';
   }).join('') || '<p class="note">All of this week\'s games are final. The ladder above is the final playoff field.</p>';
 }
 
