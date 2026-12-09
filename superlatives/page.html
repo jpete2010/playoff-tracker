@@ -104,6 +104,9 @@ body.lock{overflow:hidden}
 .boxes tr.sep td{border-top:2px solid var(--line)}
 @media(max-width:700px){.boxes{grid-template-columns:minmax(0,1fr)}}
 .panel h3.sh{margin:22px 0 8px}
+.mt td.l{min-width:0}
+.wkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:0 14px}
+.tabs.wk button{min-width:44px;padding:0 12px}
 .foot{color:var(--mute);font-size:13px}
 section+section{border-top:1px solid var(--line)}
 @media(max-width:600px){.aw{padding:12px 14px}.aw .who{font-size:20px}.grid{gap:10px}table{font-size:13px}th,td{padding:6px 7px}.pen{flex-basis:84px}}
@@ -122,6 +125,11 @@ section+section{border-top:1px solid var(--line)}
 <section class="band"><div class="wrap">
   <h2 id="stH">Season stats</h2><p class="sub">All-play is the record a team would have if it played everyone every week. Luck is actual wins minus all-play wins. Team MVP is the most points scored as a starter. Team LVP is the fewest points per start among players started 3 or more times, not counting kickers and defenses. Pickup pts is everything the team's waiver and free-agent adds scored in its starting lineup. Proj pts is the sum of ESPN's pregame projections for each week's starters; Proj W-L is the record if every game went the way ESPN projected. Click a team name to see everyone who's been on its roster. Click a column to sort.</p>
   <div class="scroll"><table id="stats"></table></div>
+</div></section>
+<section class="band"><div class="wrap">
+  <h2 id="wkH">Results by week</h2><p class="sub" id="wkSub">Click any game for the tale of the tape, head-to-head history and both box scores.</p>
+  <div class="tabs" id="wkTabs"></div>
+  <div class="wkg" id="wkGames"></div>
 </div></section>
 <section class="band" id="pkSec"><div class="wrap">
   <h2 id="pkH">Best waiver wire pickups</h2><p class="sub">Points each pickup scored in the starting lineup for the team that added him, from the week he was added. Trades don't count.</p>
@@ -264,7 +272,7 @@ function renderSeason(){
   document.getElementById('awSub').textContent=live?`Based on weeks 1 to ${rw}, regular season only.`:'Regular season only.';
   document.getElementById('awards').innerHTML=awards(s,st).map(a=>`<div class="aw"><span class="lab">${esc(a.lab)}</span><span class="who">${esc(a.tm)}</span><span class="mg">${esc(a.mg)}</span><span class="fig">${esc(a.fig)}</span><span class="why">${esc(a.why)}</span></div>`).join('');
   document.getElementById('stH').textContent=`${year} season stats`;
-  renderStats(st,s);renderPickups(s,st);renderTrades(s,st);renderBracket(s);
+  renderWeeks(s);renderStats(st,s);renderPickups(s,st);renderTrades(s,st);renderBracket(s);
 }
 
 function renderStats(st,s){
@@ -317,17 +325,34 @@ function renderTrades(s,st){
     <ul>${x.got.map(p=>`<li><span>Got ${esc(p.n)} <span class="note">${esc(p.pos)}</span></span><span>${f1(p.sp)} started${p.tot>p.sp?', '+f1(p.tot-p.sp)+' bench':''}</span></li>`).join('')||'<li><span class="note">Nothing that stayed on the roster</span><span></span></li>'}</ul></div>`}).join('')}</div></div>`).join('');
 }
 const live=s=>s.year===D.season&&!champOf(s);
+let wkSel=null;
+function renderWeeks(s){
+  const T=Object.fromEntries(s.teams.map(t=>[t.id,t])),wks=[...new Set(s.games.map(g=>g.wk))].sort((a,b)=>a-b);
+  const played=wks.filter(w=>s.games.some(g=>g.wk===w&&(g.w!=='U'||g.hs>0)));
+  if(!wks.includes(wkSel))wkSel=played.length?played[played.length-1]:wks[0];
+  const tl={R:'',W:"Winners' bracket",WC:'Consolation',LC:'Consolation'};
+  document.getElementById('wkH').textContent=`${s.year} results by week`;
+  document.getElementById('wkSub').textContent='Click any game for the tale of the tape, head-to-head history'+(s.year>=2018?' and both box scores.':'. ESPN has no player box scores before 2018.');
+  const tb=document.getElementById('wkTabs');tb.className='tabs wk';
+  tb.innerHTML=wks.map(w=>`<button data-w="${w}" class="${w===wkSel?'on':''}" aria-pressed="${w===wkSel}">${w>s.regWeeks?'P':''}${w}</button>`).join('');
+  const gs=s.games.filter(g=>g.wk===wkSel&&g.a!=null).sort((a,b)=>({W:0,WC:1,LC:2,R:0}[a.tier]-{W:0,WC:1,LC:2,R:0}[b.tier]));
+  const row=(id,sc,win,show)=>`<div class="row${win?' win':''}"><span>${esc(T[id].name)}<span class="mn">${esc(mgr(T[id].o))}</span></span><span class="s">${show?f2(sc):''}</span></div>`;
+  document.getElementById('wkGames').innerHTML=gs.map(g=>{const show=g.w!=='U'||g.hs>0||g.as>0;const lab=tl[g.tier]||'';
+    return `<button class="gm gmb" data-h="${g.h}" data-a="${g.a}" data-wk="${g.wk}" data-rd="${esc(lab)}">${row(g.h,g.hs,g.w==='H',show)}${row(g.a,g.as,g.w==='A',show)}<span class="more">${lab?esc(lab)+' · ':''}${g.w==='U'?(show?'In progress':'Upcoming'):'Final'} · matchup details</span></button>`}).join('')||'<p class="note">No games this week.</p>';
+}
 let mpLast=null;
 function h2hOwners(oa,ob){const r={w:0,l:0,t:0,po:[]};D.seasons.forEach(s=>{const T=Object.fromEntries(s.teams.map(t=>[t.id,t]));s.games.filter(g=>done(g)&&(g.tier==='R'||g.tier==='W')).forEach(g=>{
   const h=T[g.h],a=T[g.a];let me,sc,os,win;if(h.o===oa&&a.o===ob){sc=g.hs;os=g.as;win=g.w==='H'}else if(a.o===oa&&h.o===ob){sc=g.as;os=g.hs;win=g.w==='A'}else return;
-  if(g.w==='T')r.t++;else if(win)r.w++;else r.l++;if(g.tier==='W')r.po.push({y:s.year,wk:g.wk,sc,os,win,ta:(h.o===oa?h:a).name,tb:(h.o===oa?a:h).name})})});return r}
-function openMatchup(y,wk,ha,aa,rd){
+  if(g.w==='T')r.t++;else if(win)r.w++;else r.l++;r.po.push({y:s.year,wk:g.wk,po:g.tier==='W',tie:g.w==='T',sc,os,win,ta:(h.o===oa?h:a).name,tb:(h.o===oa?a:h).name})})});return r}
+const BOX={};async function loadBox(y){if(!(D.boxYears||[]).includes(y))return null;if(!BOX[y])BOX[y]=fetch(`boxes/${y}.json`).then(r=>r.ok?r.json():null).catch(()=>null);return BOX[y]}
+async function openMatchup(y,wk,ha,aa,rd){
+  const BX=await loadBox(y);
   const s=SE[y],st=seasonStats(s),A=st.T[ha],B=st.T[aa];mpLast=document.activeElement;
   const g=s.games.find(x=>x.wk===wk&&((x.h===ha&&x.a===aa)||(x.h===aa&&x.a===ha)));
   const sa=g?(g.h===ha?g.hs:g.as):null,sb=g?(g.h===ha?g.as:g.hs):null,fin=g&&g.w!=='U',aw=fin&&((g.h===ha&&g.w==='H')||(g.a===ha&&g.w==='A'));
-  document.getElementById('mpK').textContent=`${y} ${rd}, week ${wk}`;
+  document.getElementById('mpK').textContent=`${y} ${rd?rd+', ':''}week ${wk}`;
   document.getElementById('mpH').textContent=`${A.name} vs ${B.name}`;
-  const box=(D.playoffBox||{})[y]?.[wk]||{};const bx=id=>box[id];
+  const bx=id=>{const r=BX&&BX[wk+'|'+id];return r?{pl:r.map(([n,pos,slot,pts,proj])=>({n,pos,slot,pts,proj}))}:null};
   const pj=id=>{const b=bx(id);if(!b)return null;return b.pl.filter(p=>!['Bench','IR'].includes(p.slot)).reduce((a,p)=>a+(p.proj||0),0)};
   let h='';
   if(g&&(fin||sa>0||sb>0))h+=`<div class="score"><span class="${fin&&aw?'w':''}">${f2(sa)}</span><span class="note" style="font:inherit;font-size:20px">${fin?'final':'in progress'}</span><span class="${fin&&!aw?'w':''}">${f2(sb)}</span></div>`;
@@ -344,8 +369,8 @@ function openMatchup(y,wk,ha,aa,rd){
     return k==='Met this season'?`<tr><td colspan="3" class="k">${k}: ${esc(a)}</td></tr>`:`<tr><td class="${ca}">${esc(a)}</td><td class="k">${k}</td><td class="${cb}">${esc(b)}</td></tr>`}).join('')}</tbody></table></div>`;
   const hh=h2hOwners(A.o,B.o);
   h+=`<h3 class="sh">All-time head to head: ${esc(mgr(A.o))} ${hh.w}-${hh.l}${hh.t?'-'+hh.t:''} vs ${esc(mgr(B.o))}</h3><p class="note">Every season, regular season plus winners' bracket, counted by manager.</p>`;
-  const prior=hh.po.filter(p=>!(p.y===y&&p.wk===wk));
-  h+=prior.length?`<div class="scroll"><table><thead><tr><th class="l">Earlier playoff meetings</th><th class="l">Winner</th><th>Score</th></tr></thead><tbody>${prior.map(p=>`<tr><td class="l">${p.y}, week ${p.wk}</td><td class="l">${esc(p.win?mgr(A.o):mgr(B.o))}</td><td>${f2(Math.max(p.sc,p.os))}-${f2(Math.min(p.sc,p.os))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">They have never met in the playoffs before.</p>';
+  const prior=hh.po.filter(p=>!(p.y===y&&p.wk===wk)).sort((a,b)=>b.y-a.y||b.wk-a.wk);const npo=prior.filter(p=>p.po).length;
+  h+=prior.length?`<p class="note">${npo?`They've met ${npo} time${npo>1?'s':''} in the playoffs. `:'Never met in the playoffs before. '}Their last meetings:</p><div class="scroll"><table class="mt"><thead><tr><th class="l">When</th><th class="l">Winner</th><th>Score</th></tr></thead><tbody>${prior.slice(0,8).map(p=>`<tr><td class="l">${p.y}, week ${p.wk}${p.po?' <b>playoffs</b>':''}</td><td class="l">${p.tie?'Tie':esc(p.win?mgr(A.o):mgr(B.o))}</td><td>${f2(Math.max(p.sc,p.os))}-${f2(Math.min(p.sc,p.os))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">First time these two managers have met.</p>';
   if(bx(ha)||bx(aa)){
     const tb=(id,t)=>{const b=bx(id);if(!b)return '<p class="note">No box score.</p>';const stt=b.pl.filter(p=>!['Bench','IR'].includes(p.slot)),bn=b.pl.filter(p=>['Bench','IR'].includes(p.slot)).sort((x,y)=>y.pts-x.pts);
       const tr=(p,c)=>`<tr class="${c||''}"><td class="sl">${esc(p.slot)}</td><td class="l">${esc(p.n)}<span class="mn">${esc(p.pos)}</span></td><td>${f1(p.pts)}${p.proj!=null?`<span class="mn">proj ${f1(p.proj)}</span>`:''}</td></tr>`;
@@ -362,7 +387,7 @@ function renderBracket(s){
   document.getElementById('poH').textContent=`${year} playoffs: the chase for the Big R Memorial Trophy`;
   if(!b){el.innerHTML='<p class="note">No playoff data for this season.</p>';document.getElementById('poSub').textContent='';return}
   document.getElementById('poSub').textContent=(b.projected?`The playoffs haven't started. This is the bracket if the season ended today, using ESPN's current seeds; it locks after week ${s.regWeeks} and fills in with scores each week.`
-    :`${s.playoffTeams} teams made it. Seeds are from the end of the regular season.`)+' Click a matchup for the tale of the tape, head-to-head history'+(s.year>=2018?' and both box scores.':'.');
+    :`${s.playoffTeams} teams made it. Seeds are from the end of the regular season.`)+' Click a matchup for details.';
   const nm=id=>id==null?'':id==='W45'?'Winner of 4 vs 5':id==='W36'?'Winner of 3 vs 6':T[id]?T[id].name:'';
   const sd=id=>T[id]&&T[id].seed?`<span class="sd">${T[id].seed}</span>`:'';
   const row=(id,sc,win)=>`<div class="row${win?' win':''}"><span>${sd(id)}${esc(nm(id))||'<span class="note">TBD</span>'}</span><span class="s">${sc!=null&&!b.projected?f2(sc):''}</span></div>`;
@@ -432,15 +457,17 @@ function renderAT(){
   }
 }
 
-document.getElementById('rafters').addEventListener('click',e=>{const b=e.target.closest('.pen');if(!b)return;year=+b.dataset.y;history.replaceState(null,'','#season-'+year);sortKey=live(SE[year])?'w':'fin';sortDir=live(SE[year])?-1:1;renderRafters();renderSeason()});
+document.getElementById('rafters').addEventListener('click',e=>{const b=e.target.closest('.pen');if(!b)return;year=+b.dataset.y;wkSel=null;history.replaceState(null,'','#season-'+year);sortKey=live(SE[year])?'w':'fin';sortDir=live(SE[year])?-1:1;renderRafters();renderSeason()});
 document.getElementById('stats').addEventListener('click',e=>{const tb=e.target.closest('.tbtn');if(tb){openRoster(+tb.dataset.tid);return}const th=e.target.closest('th');if(!th)return;const k=th.dataset.k;if(k===sortKey)sortDir=-sortDir;else{sortKey=k;sortDir=['name','lo','pa','fin'].includes(k)?1:-1}renderSeason()});
 document.getElementById('atTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;atTab=b.dataset.t;renderAT()});
 document.getElementById('atBody').addEventListener('click',e=>{const th=e.target.closest('#atT th');if(!th)return;const k=th.dataset.k;if(k===atSort)atDir=-atDir;else{atSort=k;atDir=-1}renderAT()});
 document.getElementById('ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.id==='rpX')closeRoster();const th=e.target.closest('#rpT th');if(th){const k=th.dataset.k;if(k===rpSort)rpDir=-rpDir;else{rpSort=k;rpDir=['n','how'].includes(k)?1:-1}renderRoster()}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!document.getElementById('ov').hidden)closeRoster();if(!document.getElementById('ov2').hidden)closeMatchup()});
+document.getElementById('wkTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;wkSel=+b.dataset.w;renderWeeks(SE[year])});
+document.getElementById('wkGames').addEventListener('click',e=>{const b=e.target.closest('.gmb');if(b)openMatchup(year,+b.dataset.wk,+b.dataset.h,+b.dataset.a,b.dataset.rd)});
 document.getElementById('bracket').addEventListener('click',e=>{const b=e.target.closest('.gmb');if(b)openMatchup(year,+b.dataset.wk,+b.dataset.h,+b.dataset.a,b.dataset.rd)});
 document.getElementById('ov2').addEventListener('click',e=>{if(e.target.id==='ov2'||e.target.closest('[data-close]'))closeMatchup()});
-window.addEventListener('hashchange',()=>{const m=location.hash.match(/^#season-(\d{4})$/);if(m&&SE[+m[1]]){year=+m[1];renderRafters();renderSeason()}});
+window.addEventListener('hashchange',()=>{const m=location.hash.match(/^#season-(\d{4})$/);if(m&&SE[+m[1]]){year=+m[1];wkSel=null;renderRafters();renderSeason()}});
 if(!live(SE[year])){sortKey='fin';sortDir=1}
 renderRafters();renderSeason();renderAT();
 const up=new Date(D.updatedAt);
