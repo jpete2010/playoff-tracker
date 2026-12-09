@@ -122,7 +122,7 @@ section+section{border-top:1px solid var(--line)}
 @media(prefers-reduced-motion:reduce){.pen{transition:none}}
 </style></head><body>
 <header class="band top"><div class="wrap">
-  <p class="back"><a href="../">← Live playoff tracker</a></p>
+  <p class="back"><a href="../">← Live Playoff Tracker</a></p>
   <p class="kick" id="kick">League Almanac</p>
   <h1 id="title">Season superlatives</h1>
   <p class="lede" id="lede"></p>
@@ -133,20 +133,20 @@ section+section{border-top:1px solid var(--line)}
   <div class="grid" id="awards"></div>
 </div></section>
 <section class="band"><div class="wrap">
-  <h2 id="stH">Season stats</h2><p class="sub">All-play is the record a team would have if it played everyone every week. Luck is actual wins minus all-play wins. Team MVP is the most points scored as a starter. Team LVP is the fewest points per start among players started 3 or more times, not counting kickers and defenses. Pickup pts is everything the team's waiver and free-agent adds scored in its starting lineup. Proj pts is the sum of ESPN's pregame projections for each week's starters; Proj W-L is the record if every game went the way ESPN projected. Click a team name to see everyone who's been on its roster. Click a column to sort. Click any section heading to collapse it.</p>
+  <h2 id="stH">Season Stats</h2><p class="sub">All-play is the record a team would have if it played everyone every week. Luck is actual wins minus all-play wins. Team MVP is the most points scored as a starter. Team LVP is the fewest points per start among players started 3 or more times, not counting kickers and defenses. Pickup pts is everything the team's waiver and free-agent adds scored in its starting lineup. Proj pts is the sum of ESPN's pregame projections for each week's starters; Proj W-L is the record if every game went the way ESPN projected. Click a team name to see everyone who's been on its roster. Click a column to sort. Click any section heading to collapse it.</p>
   <div class="scroll"><table id="stats"></table></div>
 </div></section>
 <section class="band"><div class="wrap">
-  <h2 id="wkH">Results by week</h2><p class="sub" id="wkSub">Click any game for the tale of the tape, head-to-head history and both box scores.</p>
+  <h2 id="wkH">Results by Week</h2><p class="sub" id="wkSub">Click any game for the tale of the tape, head-to-head history and both box scores.</p>
   <div class="tabs" id="wkTabs"></div>
   <div class="wkg" id="wkGames"></div>
 </div></section>
 <section class="band" id="pkSec"><div class="wrap">
-  <h2 id="pkH">Best waiver wire pickups</h2><p class="sub">Points each pickup scored in the starting lineup for the team that added him, from the week he was added. Trades don't count.</p>
-  <div class="pk"><div><h3>Skill players</h3><div class="scroll"><table id="pkSkill"></table></div></div><div><h3>Streamers: kickers and defenses</h3><div class="scroll"><table id="pkStream"></table></div></div></div>
+  <h2 id="pkH">Best Waiver Wire Pickups</h2><p class="sub">Points each pickup scored in the starting lineup for the team that added him, from the week he was added. Trades don't count.</p>
+  <div class="pk"><div><h3>Skill Players</h3><div class="scroll"><table id="pkSkill"></table></div></div><div><h3>Streamers: Kickers and Defenses</h3><div class="scroll"><table id="pkStream"></table></div></div></div>
 </div></section>
 <section class="band" id="trSec"><div class="wrap">
-  <h2 id="trH">Trade grades</h2><p class="sub">Each side is graded on the points its new players scored in its starting lineup after the trade, compared with what it gave up. Bench points are shown but don't count toward the grade.</p>
+  <h2 id="trH">Trade Grades</h2><p class="sub">Each side is graded on the points its new players scored in its starting lineup after the trade, compared with what it gave up. Bench points are shown but don't count toward the grade.</p>
   <div class="trs" id="trades"></div>
   <p class="note">Grade scale, by the net starting points a side gained: A+ 60 or more, A 35, A− 20, B+ 10, B within 10 either way, C+ −10, C −20, D −35, F −60 or worse.</p>
 </div></section>
@@ -156,7 +156,7 @@ section+section{border-top:1px solid var(--line)}
   <div id="sacko"></div>
 </div></section>
 <section class="band"><div class="wrap">
-  <h2>All-time record book</h2><p class="sub" id="atSub"></p>
+  <h2>All-Time Record Book</h2><p class="sub" id="atSub"></p>
   <div class="tabs" id="atTabs"></div>
   <div id="atBody"></div>
 </div></section>
@@ -285,10 +285,10 @@ function renderSeason(){
   const rw=st.weeks.length;
   document.getElementById('lede').textContent=c?`${mgrFull(c.o)} went ${c.w}-${c.l}${c.t?'-'+c.t:''} in the regular season and finished first of ${s.teams.length}. Pick any pennant to open that season.`
     :`Through ${rw} of ${s.regWeeks} regular-season weeks. Superlatives update as games finish, and the bracket fills in once the playoffs start. The Big R Memorial Trophy goes to the playoff champion. Pick a pennant to see a past season.`;
-  document.getElementById('awH').textContent=`${year} superlatives`;
+  document.getElementById('awH').textContent=`${year} Superlatives`;
   document.getElementById('awSub').textContent=live?`Based on weeks 1 to ${rw}, regular season only.`:'Regular season only.';
   document.getElementById('awards').innerHTML=awards(s,st).map(a=>`<div class="aw"><span class="lab">${esc(a.lab)}</span><span class="who">${esc(a.tm)}</span><span class="mg">${esc(a.mg)}</span><span class="fig">${esc(a.fig)}</span><span class="why">${esc(a.why)}</span></div>`).join('');
-  document.getElementById('stH').textContent=`${year} season stats`;
+  document.getElementById('stH').textContent=`${year} Season Stats`;
   renderWeeks(s);renderStats(st,s);renderPickups(s,st);renderTrades(s,st);renderBracket(s);
 }
 
@@ -311,7 +311,7 @@ function renderStats(st,s){
 }
 function renderPickups(s,st){
   const sec=document.getElementById('pkSec'),on=s.year===D.season&&(D.pickups||[]).length;sec.hidden=!on;if(!on)return;
-  document.getElementById('pkH').textContent=`${s.year}'s best waiver wire pickups`;
+  document.getElementById('pkH').textContent=`${s.year}'s Best Waiver Wire Pickups`;
   const tbl=(rows)=>`<thead><tr><th class="l">Player</th><th class="l">Picked up by</th><th>Week</th><th>Starts</th><th>Pts started</th></tr></thead><tbody>${rows.map(p=>{const t=st.T[p.tid];
     return `<tr class="${t&&t.o===ME_OWNER?'me':''}"><td class="l"><span class="tn">${esc(p.n)}</span><span class="mn">${esc(p.pos)}, ${esc(p.how.toLowerCase())}</span></td><td class="l">${t?esc(t.name)+'<span class="mn">'+esc(mgr(t.o))+'</span>':''}</td><td>${p.wk}</td><td>${p.starts}</td><td>${f1(p.pts)}</td></tr>`}).join('')}</tbody>`;
   const P=D.pickups||[];
@@ -336,7 +336,7 @@ const grade=n=>n>=60?'A+':n>=35?'A':n>=20?'A−':n>=10?'B+':n>-10?'B':n>-20?'C+'
 function tradeList(){return (D.trades||[]).map(t=>{const [a,b]=t.sides;a.net=a.sp-b.sp;b.net=b.sp-a.sp;a.g=grade(a.net);b.g=grade(b.net);return t})}
 function renderTrades(s,st){
   const sec=document.getElementById('trSec'),TR=tradeList(),on=s.year===D.season&&TR.length;sec.hidden=!on;if(!on)return;
-  document.getElementById('trH').textContent=`${s.year} trade grades`;
+  document.getElementById('trH').textContent=`${s.year} Trade Grades`;
   document.getElementById('trades').innerHTML=TR.map(t=>`<div class="tr"><div class="wk">Week ${t.wk} trade</div><div class="sides">${t.sides.map(x=>{const tm=st.T[x.tid];
     return `<div class="sd2"><span class="gr g${x.g[0]}">${x.g}</span><span><span class="tn">${esc(tm.name)}</span><span class="mn">${esc(mgr(tm.o))}</span></span><span class="note">${x.net>0?'+':''}${f1(x.net)} net starting pts</span>
     <ul>${x.got.map(p=>`<li><span>Got ${esc(p.n)} <span class="note">${esc(p.pos)}</span></span><span>${f1(p.sp)} started${p.tot>p.sp?', '+f1(p.tot-p.sp)+' bench':''}</span></li>`).join('')||'<li><span class="note">Nothing that stayed on the roster</span><span></span></li>'}</ul></div>`}).join('')}</div></div>`).join('');
@@ -348,7 +348,7 @@ function renderWeeks(s){
   const played=wks.filter(w=>s.games.some(g=>g.wk===w&&(g.w!=='U'||g.hs>0)));
   if(!wks.includes(wkSel))wkSel=played.length?played[played.length-1]:wks[0];
   const tl={R:'',W:"Winners' bracket",WC:'Consolation',LC:'Consolation'};
-  document.getElementById('wkH').textContent=`${s.year} results by week`;
+  document.getElementById('wkH').textContent=`${s.year} Results by Week`;
   document.getElementById('wkSub').textContent='Click any game for the tale of the tape, head-to-head history'+(s.year>=2018?' and both box scores.':'. ESPN has no player box scores before 2018.');
   const tb=document.getElementById('wkTabs');tb.className='tabs wk';
   tb.innerHTML=wks.map(w=>`<button data-w="${w}" class="${w===wkSel?'on':''}" aria-pressed="${w===wkSel}">${w>s.regWeeks?'P':''}${w}</button>`).join('');
@@ -381,18 +381,18 @@ async function openMatchup(y,wk,ha,aa,rd){
     ['Luck',(A.luck>0?'+':'')+f1(A.luck),(B.luck>0?'+':'')+f1(B.luck),null,0]];
   if(pj(ha)!=null&&pj(aa)!=null)rows.push(['ESPN projection',f1(pj(ha)),f1(pj(aa)),1,pj(ha)-pj(aa)]);
   if(reg.length)rows.push(['Met this season',reg.join(', '),'',null,0]);
-  h+=`<h3 class="sh">Tale of the tape, ${y} regular season</h3><div class="scroll"><table class="tape"><thead><tr><th>${esc(A.name)}<span class="mn">${esc(mgrFull(A.o))}</span></th><th></th><th>${esc(B.name)}<span class="mn">${esc(mgrFull(B.o))}</span></th></tr></thead><tbody>${rows.map(([k,a,b,dir,d])=>{
+  h+=`<h3 class="sh">Tale of the Tape, ${y} Regular Season</h3><div class="scroll"><table class="tape"><thead><tr><th>${esc(A.name)}<span class="mn">${esc(mgrFull(A.o))}</span></th><th></th><th>${esc(B.name)}<span class="mn">${esc(mgrFull(B.o))}</span></th></tr></thead><tbody>${rows.map(([k,a,b,dir,d])=>{
     let ca='',cb='';const dd=d!=null?d:(dir===-1?(B.seed-A.seed):0);if(dd>0){ca='bt'}else if(dd<0){cb='bt'}
     return k==='Met this season'?`<tr><td colspan="3" class="k">${k}: ${esc(a)}</td></tr>`:`<tr><td class="${ca}">${esc(a)}</td><td class="k">${k}</td><td class="${cb}">${esc(b)}</td></tr>`}).join('')}</tbody></table></div>`;
   const hh=h2hOwners(A.o,B.o);
-  h+=`<h3 class="sh">All-time head to head: ${esc(mgr(A.o))} ${hh.w}-${hh.l}${hh.t?'-'+hh.t:''} vs ${esc(mgr(B.o))}</h3><p class="note">Every season, regular season plus winners' bracket, counted by manager.</p>`;
+  h+=`<h3 class="sh">All-Time Head to Head: ${esc(mgr(A.o))} ${hh.w}-${hh.l}${hh.t?'-'+hh.t:''} vs ${esc(mgr(B.o))}</h3><p class="note">Every season, regular season plus winners' bracket, counted by manager.</p>`;
   const prior=hh.po.filter(p=>!(p.y===y&&p.wk===wk)).sort((a,b)=>b.y-a.y||b.wk-a.wk);const npo=prior.filter(p=>p.po).length;
   h+=prior.length?`<p class="note">${npo?`They've met ${npo} time${npo>1?'s':''} in the playoffs. `:'Never met in the playoffs before. '}Their last meetings:</p><div class="scroll"><table class="mt"><thead><tr><th class="l">When</th><th class="l">Winner</th><th>Score</th></tr></thead><tbody>${prior.slice(0,8).map(p=>`<tr><td class="l">${p.y}, week ${p.wk}${p.po?' <b>playoffs</b>':''}</td><td class="l">${p.tie?'Tie':esc(p.win?mgr(A.o):mgr(B.o))}</td><td>${f2(Math.max(p.sc,p.os))}-${f2(Math.min(p.sc,p.os))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">First time these two managers have met.</p>';
   if(bx(ha)||bx(aa)){
     const tb=(id,t)=>{const b=bx(id);if(!b)return '<p class="note">No box score.</p>';const stt=b.pl.filter(p=>!['Bench','IR'].includes(p.slot)),bn=b.pl.filter(p=>['Bench','IR'].includes(p.slot)).sort((x,y)=>y.pts-x.pts);
       const tr=(p,c)=>`<tr class="${c||''}"><td class="sl">${esc(p.slot)}</td><td class="l">${esc(p.n)}<span class="mn">${esc(p.pos)}</span></td><td>${f1(p.pts)}${p.proj!=null?`<span class="mn">proj ${f1(p.proj)}</span>`:''}</td></tr>`;
       return `<table><thead><tr><th class="l" colspan="2">${esc(t.name)}</th><th>Pts</th></tr></thead><tbody>${stt.map(p=>tr(p)).join('')}<tr><td></td><td class="l"><b>Starters</b></td><td><b>${f1(stt.reduce((a,p)=>a+p.pts,0))}</b><span class="mn">proj ${f1(stt.reduce((a,p)=>a+(p.proj||0),0))}</span></td></tr>${bn.map((p,i)=>tr(p,'bn'+(i===0?' sep':''))).join('')}</tbody></table>`};
-    h+=`<h3 class="sh">Box score</h3><div class="boxes"><div class="scroll">${tb(ha,A)}</div><div class="scroll">${tb(aa,B)}</div></div>`;
+    h+=`<h3 class="sh">Box Score</h3><div class="boxes"><div class="scroll">${tb(ha,A)}</div><div class="scroll">${tb(aa,B)}</div></div>`;
   } else if(y<2018)h+='<p class="note" style="margin-top:18px">ESPN doesn\'t keep player box scores before 2018.</p>';
   document.getElementById('mpBody').innerHTML=h;
   const ov=document.getElementById('ov2');ov.hidden=false;document.body.classList.add('lock');ov.querySelector('.panel').focus();
@@ -402,13 +402,13 @@ function closeMatchup(){document.getElementById('ov2').hidden=true;document.body
 function renderSacko(s){const k=sackoOf(s),el=document.getElementById('sacko');if(!k){el.innerHTML='';return}
   const nm=t=>`<span class="sd">${t.seed}</span>${esc(t.name)}<span class="mn">${esc(mgrFull(t.o))}</span>`;
   const head=k.loser?`${esc(k.loser.name)} (${esc(mgr(k.loser.o))}) took the Sacko`:k.projected?`If the season ended today: ${esc(mgr(k.a.o))} vs ${esc(mgr(k.b.o))}`:`Series ${k.wa}-${k.wb}`;
-  el.innerHTML=`<div class="sk"><h3>Sacko series <span class="note">best of three, 11 seed vs 12 seed, weekly scores</span></h3><p class="skh">${head}</p>
+  el.innerHTML=`<div class="sk"><h3>Sacko Series <span class="note">best of three, 11 seed vs 12 seed, weekly scores</span></h3><p class="skh">${head}</p>
   <div class="scroll"><table><thead><tr><th class="l">Team</th>${k.wks.length?k.wks.map(w=>`<th>Week ${w.wk}</th>`).join(''):`<th>Weeks ${s.regWeeks+1}-${s.regWeeks+3}</th>`}<th>Wins</th></tr></thead><tbody>
   ${[['a',k.a,k.wa],['b',k.b,k.wb]].map(([side,t,wn])=>`<tr class="${k.loser===t?'sackd':''}"><td class="l">${nm(t)}</td>${k.wks.length?k.wks.map(w=>`<td class="${w.win===side?'pos':''}">${w.sa!=null&&(w.done||w.sa>0)?f2(side==='a'?w.sa:w.sb):'<span class="note">-</span>'}</td>`).join(''):'<td class="note">-</td>'}<td><b>${wn}</b></td></tr>`).join('')}
   </tbody></table></div><p class="note">Played on each team's weekly score, regardless of who ESPN matches them against. First to two wins; the loser gets the Sacko.</p></div>`}
 function renderBracket(s){renderSacko(s);
   const b=bracketOf(s),el=document.getElementById('bracket'),T=Object.fromEntries(s.teams.map(t=>[t.id,t]));
-  document.getElementById('poH').textContent=`${year} playoffs: the chase for the Big R Memorial Trophy`;
+  document.getElementById('poH').textContent=`${year} Playoffs: The Chase for the Big R Memorial Trophy`;
   if(!b){el.innerHTML='<p class="note">No playoff data for this season.</p>';document.getElementById('poSub').textContent='';return}
   document.getElementById('poSub').textContent=(b.projected?`The playoffs haven't started. This is the bracket if the season ended today, using ESPN's current seeds; it locks after week ${s.regWeeks} and fills in with scores each week.`
     :`${s.playoffTeams} teams made it. Seeds are from the end of the regular season.`)+' Click a matchup for details.';
@@ -421,7 +421,7 @@ function renderBracket(s){renderSacko(s);
     :`<div class="gm ${cls}">${row(g.h,g.hs,g.w==='H')}${row(g.a,g.as,g.w==='A')}</div>`;
   el.style.setProperty('--r',nR);
   el.innerHTML=b.rounds.map((r,i)=>{const L=labels[nR-1-i]||'Round '+(i+1);return `<div class="rd"><h3>${L} <span class="note">week ${r.wk}</span></h3>${
-    r.games.map(g=>{rdl=L;return gm({...g,wk:r.wk},i===nR-1&&g.w!=='U'?'champ':'')}).join('')}${i===nR-1&&b.third?`<h3 style="margin-top:14px">Third place</h3>${(rdl='Third place',gm(b.third))}`:''}</div>`}).join('');
+    r.games.map(g=>{rdl=L;return gm({...g,wk:r.wk},i===nR-1&&g.w!=='U'?'champ':'')}).join('')}${i===nR-1&&b.third?`<h3 style="margin-top:14px">Third Place</h3>${(rdl='Third place',gm(b.third))}`:''}</div>`}).join('');
 }
 
 /* ---------- all-time ---------- */
@@ -440,7 +440,7 @@ function allTime(){
 const AT=allTime();
 let atTab='managers',atSort='titles',atDir=-1;
 function renderAT(){
-  const tabs=[['managers','Managers'],['champs','Big R winners'],['records','Records'],['h2h','Head to head'],['divs','Divisions']];
+  const tabs=[['managers','Managers'],['champs','Big R Winners'],['records','Records'],['h2h','Head to Head'],['divs','Divisions']];
   document.getElementById('atTabs').innerHTML=tabs.map(([k,l])=>`<button data-t="${k}" class="${k===atTab?'on':''}" aria-pressed="${k===atTab}">${l}</button>`).join('');
   const fin=D.seasons.filter(s=>champOf(s));
   document.getElementById('atSub').textContent=`${D.seasons.length} seasons on ESPN, ${years[0]} to ${years[years.length-1]}. Finishes and titles count completed seasons only (${fin.length}); records and wins include ${D.season} so far.`;
@@ -495,9 +495,9 @@ function renderAT(){
     <div class="scroll"><table><thead><tr><th class="l">Division</th><th>All-time W-L</th><th>Vs other divisions</th><th>Win %</th><th>Pts/game</th><th>Playoff spots</th><th>Big Rs</th><th>Sackos</th><th>Top division</th></tr></thead><tbody>${names.map(n=>{const v=DV[n],o={w:v.ow,l:v.ol,t:v.ot};
       return `<tr><td class="l"><span class="tn">${esc(n)}</span></td><td>${rec(v)}</td><td>${rec(o)}</td><td>${(pct(o)*100).toFixed(1)}%</td><td>${f1(v.pf/(v.gp||1))}</td><td>${v.po}</td><td>${v.big}</td><td>${v.sack}</td><td>${v.best}</td></tr>`}).join('')}</tbody></table></div>
     <p class="note">Top division is the season's best record against the other divisions. Playoff spots, Big Rs, Sackos and Top division count completed seasons.</p>
-    <h3 style="margin:22px 0 10px">Head to head, all time</h3>
+    <h3 style="margin:22px 0 10px">Head to Head, All Time</h3>
     <div class="rec">${pairs.map(([a,b])=>{const r=pair[a+'>'+b]||{w:0,l:0,t:0};const lead=r.w>r.l?a:r.l>r.w?b:null;return `<div><span class="note">${esc(a)} vs ${esc(b)}</span><b>${rec(r)}</b><span>${lead?esc(lead)+' leads':'All square'}</span></div>`}).join('')}</div>
-    <h3 style="margin:22px 0 10px">Season by season</h3>
+    <h3 style="margin:22px 0 10px">Season by Season</h3>
     <div class="scroll"><table class="stack"><thead><tr><th class="l">Season</th>${pairs.map(([a,b])=>`<th>${esc(a)} vs ${esc(b)}</th>`).join('')}<th class="l">Top division</th><th class="l">Big R from</th><th class="l">Sacko from</th></tr></thead><tbody>${[...per].reverse().map(y=>`<tr><td class="l"><span class="tn">${y.y}</span></td>${pairs.map(([a,b])=>{const r=y.p[a+'>'+b];return `<td class="${r&&r.w>r.l?'pos':r&&r.w<r.l?'neg':''}">${rec(r)}</td>`}).join('')}<td class="l">${esc(y.best||'')}</td><td class="l">${esc(y.champ||'In progress')}</td><td class="l">${esc(y.sacko||'In progress')}</td></tr>`).join('')}</tbody></table></div>
     <p class="note">Season columns read from the first division's side: green means it won the series that year.</p>`;
   } else {
