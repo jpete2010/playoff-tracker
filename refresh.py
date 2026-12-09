@@ -12,6 +12,9 @@ req = urllib.request.Request(url, headers=hdrs)
 try:
     j = json.load(urllib.request.urlopen(req, timeout=30))
 except urllib.error.HTTPError as e:
+    c = os.environ.get("ESPN_COOKIE", "")
+    names = [part.split("=", 1)[0].strip() for part in c.split(";") if part.strip()]
+    print(f"cookie check: length={len(c)} names={names} swid_braces={'SWID={' in c.replace(' ', '')}", file=sys.stderr)
     sys.exit(f"ESPN returned {e.code}")
 r2 = lambda x: round((x or 0) * 100) / 100
 ss = j["settings"]["scheduleSettings"]
