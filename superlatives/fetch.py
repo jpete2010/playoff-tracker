@@ -126,6 +126,36 @@ for (tid, pid), a in adds.items():
                     "total": r2(sum(p["pts"] for p in ws))})
 pickups.sort(key=lambda x: -x["pts"])
 
+# ---- full roster history per team: every player who spent a week on the roster ----
+draft = {}
+for pk in (load(SEASON, ["mDraftDetail"]).get("draftDetail") or {}).get("picks", []):
+    draft[(pk["teamId"], pk["playerId"])] = pk.get("roundId")
+pickups = [x for x in pickups if (x["tid"], x["pid"]) not in draft]  # drafted, dropped and re-added: count as drafted
+latest = max(done_weeks) if done_weeks else 0
+rosters = {}
+for p in pweeks:
+    r = rosters.setdefault(p["tid"], {}).setdefault(p["pid"], {"n": p["n"], "pos": p["pos"], "wks": 0, "st": 0, "sp": 0, "bp": 0, "first": p["wk"], "last": p["wk"]})
+    r["wks"] += 1; r["first"] = min(r["first"], p["wk"]); r["last"] = max(r["last"], p["wk"])
+    if p["start"]:
+        r["st"] += 1; r["sp"] += p["pts"]
+    else:
+        r["bp"] += p["pts"]
+roster_out = {}
+for tid, ps in rosters.items():
+    rows = []
+    for pid, r in ps.items():
+        if (tid, pid) in draft:
+            how = f"Drafted, round {draft[(tid, pid)]}"
+        elif (tid, pid) in adds:
+            a = adds[(tid, pid)]
+            how = f"{a['how']}, week {a['wk']}"
+        else:
+            how = "Trade"
+        rows.append({"n": r["n"], "pos": r["pos"], "how": how, "wks": r["wks"], "st": r["st"], "sp": r2(r["sp"]), "bp": r2(r["bp"]),
+                     "on": r["last"] == latest, "span": f"{r['first']}-{r['last']}" if r["first"] != r["last"] else str(r["first"])})
+    rows.sort(key=lambda x: -(x["sp"] + x["bp"]))
+    roster_out[str(tid)] = rows
+
 starts = {}
 for p in starters:
     if p["pos"] in ("K", "D/ST"):
@@ -150,5 +180,6 @@ out = {"leagueId": LEAGUE, "season": SEASON,
        "benchBlunders": sorted(benched, key=lambda p: -p["pts"])[:10],
        "teamMvp": {str(k): {"n": v[0], "pts": v[1]} for k, v in team_mvp.items()},
        "pickups": pickups,
+       "rosters": roster_out,
        "teamLvp": {str(k): v for k, v in team_lvp.items()}}
 print(json.dumps(out, separators=(",", ":")))
