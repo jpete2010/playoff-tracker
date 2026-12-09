@@ -433,7 +433,7 @@ function allTime(){
 const AT=allTime();
 let atTab='managers',atSort='titles',atDir=-1;
 function renderAT(){
-  const tabs=[['managers','Managers'],['champs','Big R winners'],['records','Records'],['h2h','Head to head']];
+  const tabs=[['managers','Managers'],['champs','Big R winners'],['records','Records'],['h2h','Head to head'],['divs','Divisions']];
   document.getElementById('atTabs').innerHTML=tabs.map(([k,l])=>`<button data-t="${k}" class="${k===atTab?'on':''}" aria-pressed="${k===atTab}">${l}</button>`).join('');
   const fin=D.seasons.filter(s=>champOf(s));
   document.getElementById('atSub').textContent=`${D.seasons.length} seasons on ESPN, ${years[0]} to ${years[years.length-1]}. Finishes and titles count completed seasons only (${fin.length}); records and wins include ${D.season} so far.`;
@@ -468,6 +468,31 @@ function renderAT(){
     const ms=Object.values(AT.M);let m=[...ms].sort((a,b)=>b.titles-a.titles)[0];const tied=ms.filter(z=>z.titles===m.titles).map(z=>mgrFull(z.o));
     R.push(['Most Big R Memorial Trophies',`${m.titles}`,esc(tied.join(', '))]);
     el.innerHTML=`<div class="rec">${R.map(([a,b,c])=>`<div><span class="note">${a}</span><b>${b}</b><span>${c}</span></div>`).join('')}</div><p class="note">Single-game records include playoff and consolation games.</p>`;
+  } else if(atTab==='divs'){
+    const DV={},pair={},per=[];const key=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+    D.seasons.forEach(s=>{const T=Object.fromEntries(s.teams.map(t=>[t.id,t]));const dn=t=>s.divisions[t.div]||'Division '+t.div;const fin=!!champOf(s);const sk=sackoOf(s);
+      const yr={y:s.year,p:{},d:{}};
+      s.teams.forEach(t=>{const n=dn(t),v=DV[n]||(DV[n]={n,w:0,l:0,t:0,pf:0,gp:0,ow:0,ol:0,ot:0,po:0,big:0,sack:0,best:0});v.pf+=t.pf;
+        if(fin&&t.seed&&t.seed<=s.playoffTeams)v.po++;if(t.fin===1)v.big++;if(sk&&sk.loser===t)v.sack++;
+        const y=yr.d[n]||(yr.d[n]={w:0,l:0,t:0});});
+      s.games.filter(g=>g.tier==='R'&&done(g)).forEach(g=>{const a=T[g.h],b=T[g.a],na=dn(a),nb=dn(b);
+        [[na,g.w==='H'],[nb,g.w==='A']].forEach(([n,win])=>{const v=DV[n];v.gp++;if(g.w==='T')v.t++;else if(win)v.w++;else v.l++});
+        if(na===nb)return;
+        [[na,nb,g.w==='H'],[nb,na,g.w==='A']].forEach(([x,y,win])=>{const v=DV[x];const k=x+'>'+y;const r=pair[k]||(pair[k]={w:0,l:0,t:0});const q=yr.p[k]||(yr.p[k]={w:0,l:0,t:0});const z=yr.d[x];
+          if(g.w==='T'){v.ot++;r.t++;q.t++;z.t++}else if(win){v.ow++;r.w++;q.w++;z.w++}else{v.ol++;r.l++;q.l++;z.l++}})});
+      const c=s.teams.find(t=>t.fin===1);yr.champ=c?dn(c):null;yr.sacko=sk&&sk.loser?dn(sk.loser):null;
+      const ranked=Object.entries(yr.d).map(([n,r])=>({n,pct:(r.w+r.t/2)/((r.w+r.l+r.t)||1)})).sort((a,b)=>b.pct-a.pct);yr.best=ranked[0]&&ranked[0].pct>0?ranked[0].n:null;if(yr.best&&fin||yr.best&&s.year!==D.season)DV[yr.best].best++;per.push(yr)});
+    const names=Object.keys(DV).sort();const rec=r=>r?`${r.w}-${r.l}${r.t?'-'+r.t:''}`:'0-0';const pct=r=>{const n=r.w+r.l+r.t;return n?(r.w+r.t/2)/n:0};
+    const pairs=[];names.forEach((a,i)=>names.slice(i+1).forEach(b=>pairs.push([a,b])));
+    el.innerHTML=`<p class="note">Divisions are reshuffled every season, so these follow the division name, not the managers in it. Division-vs-division counts regular-season games only.</p>
+    <div class="scroll"><table><thead><tr><th class="l">Division</th><th>All-time W-L</th><th>Vs other divisions</th><th>Win %</th><th>Pts/game</th><th>Playoff spots</th><th>Big Rs</th><th>Sackos</th><th>Top division</th></tr></thead><tbody>${names.map(n=>{const v=DV[n],o={w:v.ow,l:v.ol,t:v.ot};
+      return `<tr><td class="l"><span class="tn">${esc(n)}</span></td><td>${rec(v)}</td><td>${rec(o)}</td><td>${(pct(o)*100).toFixed(1)}%</td><td>${f1(v.pf/(v.gp||1))}</td><td>${v.po}</td><td>${v.big}</td><td>${v.sack}</td><td>${v.best}</td></tr>`}).join('')}</tbody></table></div>
+    <p class="note">Top division is the season's best record against the other divisions. Playoff spots, Big Rs, Sackos and Top division count completed seasons.</p>
+    <h3 style="margin:22px 0 10px">Head to head, all time</h3>
+    <div class="rec">${pairs.map(([a,b])=>{const r=pair[a+'>'+b]||{w:0,l:0,t:0};const lead=r.w>r.l?a:r.l>r.w?b:null;return `<div><span class="note">${esc(a)} vs ${esc(b)}</span><b>${rec(r)}</b><span>${lead?esc(lead)+' leads':'All square'}</span></div>`}).join('')}</div>
+    <h3 style="margin:22px 0 10px">Season by season</h3>
+    <div class="scroll"><table class="stack"><thead><tr><th class="l">Season</th>${pairs.map(([a,b])=>`<th>${esc(a)} vs ${esc(b)}</th>`).join('')}<th class="l">Top division</th><th class="l">Big R from</th><th class="l">Sacko from</th></tr></thead><tbody>${[...per].reverse().map(y=>`<tr><td class="l"><span class="tn">${y.y}</span></td>${pairs.map(([a,b])=>{const r=y.p[a+'>'+b];return `<td class="${r&&r.w>r.l?'pos':r&&r.w<r.l?'neg':''}">${rec(r)}</td>`}).join('')}<td class="l">${esc(y.best||'')}</td><td class="l">${esc(y.champ||'In progress')}</td><td class="l">${esc(y.sacko||'In progress')}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note">Season columns read from the first division's side: green means it won the series that year.</p>`;
   } else {
     const cur=SE[D.season].teams.map(t=>t.o);const order=[ME_OWNER,...cur.filter(o=>o!==ME_OWNER)];
     el.innerHTML=`<div class="scroll"><table class="h2h"><thead><tr><th class="l">Row vs column</th>${order.map(o=>`<th>${esc(mgr(o))}</th>`).join('')}</tr></thead><tbody>${order.map(a=>`<tr class="${a===ME_OWNER?'me':''}"><td class="l"><span class="tn">${esc(mgr(a))}</span></td>${order.map(b=>{if(a===b)return '<td class="note">-</td>';const r=AT.H[a+'|'+b];if(!r)return '<td class="note">0-0</td>';return `<td class="${r.w>r.l?'pos':r.w<r.l?'neg':''}">${r.w}-${r.l}</td>`}).join('')}</tr>`).join('')}</tbody></table></div><p class="note">Current managers, all seasons, regular season plus winners' bracket. Read across: the row manager's record against the column manager.</p>`;
