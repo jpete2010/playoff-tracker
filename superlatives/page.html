@@ -85,7 +85,7 @@ section+section{border-top:1px solid var(--line)}
   <div class="grid" id="awards"></div>
 </div></section>
 <section class="band"><div class="wrap">
-  <h2 id="stH">Season stats</h2><p class="sub">All-play is the record a team would have if it played everyone every week. Luck is actual wins minus all-play wins. Click a column to sort.</p>
+  <h2 id="stH">Season stats</h2><p class="sub">All-play is the record a team would have if it played everyone every week. Luck is actual wins minus all-play wins. Team MVP is the most points scored as a starter. Team LVP is the fewest points per start among players started 3 or more times, not counting kickers and defenses. Click a column to sort.</p>
   <div class="scroll"><table id="stats"></table></div>
 </div></section>
 <section class="band"><div class="wrap">
@@ -124,7 +124,7 @@ function seasonStats(s){
     let best=0,c=0;t.res.forEach(r=>{c=r==='W'?c+1:0;best=Math.max(best,c)});t.streak=best});
   if(s.year===D.season){const L={};D.lineups.forEach(l=>{const x=L[l.tid]||(L[l.tid]={a:0,o:0});x.a+=l.act;x.o+=l.opt});
     Object.entries(L).forEach(([id,x])=>{T[id].eff=x.o?x.a/x.o:null;T[id].bench=x.o-x.a});
-    Object.entries(D.teamMvp||{}).forEach(([id,m])=>T[id]&&(T[id].mvp=m))}
+    Object.entries(D.teamMvp||{}).forEach(([id,m])=>T[id]&&(T[id].mvp=m));Object.entries(D.teamLvp||{}).forEach(([id,m])=>T[id]&&(T[id].lvp=m))}
   return {T,reg,weeks};
 }
 
@@ -153,6 +153,7 @@ function awards(s,st){
     t=by('bench');A.push({lab:"Should've Started Him",...tl(t),fig:`${f1(t.bench)} points left on the bench`,why:'Most points lost to start/sit calls'});
     const p=D.benchBlunders[0];if(p)A.push({lab:'Bench Blunder of the Year',...tl(T[p.tid]),fig:`${p.n} (${p.pos}) scored ${f1(p.pts)} on the bench, week ${p.wk}`,why:'Biggest single bench performance'});
     const q=D.topPlayerWeeks[0];if(q)A.push({lab:'Player of the Week, All Year',...tl(T[q.tid]),fig:`${q.n} (${q.pos}) put up ${f1(q.pts)} in week ${q.wk}`,why:'Best single starter performance'});
+    const lv=ts.filter(t=>t.lvp).sort((a,b)=>a.lvp.ppg-b.lvp.ppg)[0];if(lv)A.push({lab:'LVP of the Year',...tl(lv),fig:`${lv.lvp.n} (${lv.lvp.pos}): ${f1(lv.lvp.ppg)} a start over ${lv.lvp.g} starts`,why:'Lowest points per start, 3+ starts, no K or D/ST'});
     const z=D.worstStarts[0];if(z)A.push({lab:'Dud of the Year',...tl(T[z.tid]),fig:`Started ${z.n} (${z.pos}) for ${f1(z.pts)} in week ${z.wk}`,why:'Worst starter performance'});
   }
   if(ts.some(t=>t.adds)){t=by('adds');A.push({lab:'Waiver Wire Addict',...tl(t),fig:`${t.adds} pickups`,why:'Most free-agent and waiver adds'});
@@ -204,14 +205,15 @@ function renderStats(st,s){
   const ts=Object.values(st.T),hasL=ts.some(t=>t.eff!=null),hasA=ts.some(t=>t.adds);
   const cols=[['name','Team',1],['w','W-L'],['pf','PF'],['pa','PA'],['avg','Avg'],['hi','High'],['lo','Low'],['apw','All-play'],['luck','Luck'],['streak','Best streak']];
   if(!live(s))cols.splice(1,0,['fin','Finish']);
-  if(hasL)cols.push(['eff','Lineup %'],['bench','Bench pts']);if(hasA)cols.push(['adds','Adds'],['trades','Trades']);if(hasL)cols.push(['mvpn','Team MVP',1]);
-  ts.forEach(t=>t.mvpn=t.mvp?t.mvp.n:'');
+  if(hasL)cols.push(['eff','Lineup %'],['bench','Bench pts']);if(hasA)cols.push(['adds','Adds'],['trades','Trades']);if(hasL)cols.push(['mvpn','Team MVP',1],['lvpn','Team LVP',1]);
+  ts.forEach(t=>{t.mvpn=t.mvp?t.mvp.n:'';t.lvpn=t.lvp?t.lvp.n:''});
   const rows=[...ts].sort((a,b)=>{const k=sortKey;let x=a[k],y=b[k];if(k==='fin'){x=x||99;y=y||99;return (x-y)*-sortDir}
     if(typeof x==='string')return sortDir*-(x.localeCompare(y));return sortDir*((x??-1e9)-(y??-1e9))||(b.pf-a.pf)});
   const cell=(t,k)=>{switch(k){case 'name':return `<td class="l"><span class="tn">${esc(t.name)}</span><span class="mn">${esc(mgrFull(t.o))}</span></td>`;
     case 'w':return `<td>${t.w}-${t.l}${t.t?'-'+t.t:''}</td>`;case 'fin':return `<td>${t.fin||''}</td>`;
     case 'apw':return `<td>${t.apw}-${t.apl}</td>`;case 'luck':return `<td class="${t.luck>0.05?'pos':t.luck<-0.05?'neg':''}">${t.luck>0?'+':''}${f1(t.luck)}</td>`;
     case 'eff':return `<td>${t.eff!=null?(t.eff*100).toFixed(1)+'%':''}</td>`;case 'mvpn':return `<td class="l">${t.mvp?esc(t.mvp.n)+' <span class="mn" style="display:inline">'+f1(t.mvp.pts)+'</span>':''}</td>`;
+    case 'lvpn':return `<td class="l">${t.lvp?esc(t.lvp.n)+' <span class="mn" style="display:inline">'+f1(t.lvp.ppg)+' a start, '+t.lvp.g+' starts</span>':''}</td>`;
     case 'streak':case 'adds':case 'trades':return `<td>${t[k]??''}</td>`;default:return `<td>${f1(t[k]||0)}</td>`}};
   const tb=document.getElementById('stats');
   tb.innerHTML=`<thead><tr>${cols.map(([k,l,left])=>`<th class="${left?'l':''}" data-k="${k}" aria-sort="${k===sortKey?(sortDir<0?'descending':'ascending'):'none'}">${l}${k===sortKey?(sortDir<0?' ▾':' ▴'):''}</th>`).join('')}</tr></thead><tbody>${rows.map(t=>`<tr class="${t.o===ME_OWNER?'me':''}">${cols.map(([k])=>cell(t,k)).join('')}</tr>`).join('')}</tbody>`;

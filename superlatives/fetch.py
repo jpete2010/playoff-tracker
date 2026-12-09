@@ -102,6 +102,16 @@ mvp = {}
 for p in starters:
     k = (p["tid"], p["n"])
     mvp[k] = mvp.get(k, 0) + p["pts"]
+starts = {}
+for p in starters:
+    if p["pos"] in ("K", "D/ST"):
+        continue
+    x = starts.setdefault((p["tid"], p["n"]), {"pos": p["pos"], "g": 0, "pts": 0})
+    x["g"] += 1; x["pts"] += p["pts"]
+team_lvp = {}
+for (tid, n), x in starts.items():
+    if x["g"] >= 3 and (tid not in team_lvp or x["pts"] / x["g"] < team_lvp[tid]["ppg"]):
+        team_lvp[tid] = {"n": n, "pos": x["pos"], "g": x["g"], "pts": r2(x["pts"]), "ppg": r2(x["pts"] / x["g"])}
 team_mvp = {}
 for (tid, n), v in mvp.items():
     if v > team_mvp.get(tid, ("", -1e9))[1]:
@@ -114,5 +124,6 @@ out = {"leagueId": LEAGUE, "season": SEASON,
        "topPlayerWeeks": sorted(starters, key=lambda p: -p["pts"])[:10],
        "worstStarts": sorted(starters, key=lambda p: p["pts"])[:10],
        "benchBlunders": sorted(benched, key=lambda p: -p["pts"])[:10],
-       "teamMvp": {str(k): {"n": v[0], "pts": v[1]} for k, v in team_mvp.items()}}
+       "teamMvp": {str(k): {"n": v[0], "pts": v[1]} for k, v in team_mvp.items()},
+       "teamLvp": {str(k): v for k, v in team_lvp.items()}}
 print(json.dumps(out, separators=(",", ":")))
