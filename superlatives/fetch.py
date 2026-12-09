@@ -82,7 +82,7 @@ for wk in done_weeks:
             pl = []
             for e in t["rosterForCurrentScoringPeriod"]["entries"]:
                 p = e["playerPoolEntry"]
-                pl.append({"n": p["player"]["fullName"], "pos": p["player"]["defaultPositionId"],
+                pl.append({"pid": p["player"]["id"], "n": p["player"]["fullName"], "pos": p["player"]["defaultPositionId"],
                            "pts": r2(p.get("appliedStatTotal")), "start": e["lineupSlotId"] not in (20, 21)})
             actual = r2(sum(x["pts"] for x in pl if x["start"]))
             pool = sorted(pl, key=lambda x: -x["pts"])
@@ -94,7 +94,7 @@ for wk in done_weeks:
                             used.add(i); opt += x["pts"]; break
             lineups.append({"wk": wk, "tid": t["teamId"], "act": actual, "opt": r2(opt)})
             for x in pl:
-                pweeks.append({"wk": wk, "tid": t["teamId"], "n": x["n"], "pos": POS.get(x["pos"], "?"), "pts": x["pts"], "start": x["start"]})
+                pweeks.append({"pid": x["pid"], "wk": wk, "tid": t["teamId"], "n": x["n"], "pos": POS.get(x["pos"], "?"), "pts": x["pts"], "start": x["start"]})
 
 starters = [p for p in pweeks if p["start"]]
 benched = [p for p in pweeks if not p["start"]]
@@ -102,6 +102,30 @@ mvp = {}
 for p in starters:
     k = (p["tid"], p["n"])
     mvp[k] = mvp.get(k, 0) + p["pts"]
+# ---- waiver / free-agent pickups: points scored as a starter for the team that added them ----
+adds = {}
+seen = set()
+for sp in range(1, (max(done_weeks) if done_weeks else 1) + 1):
+    for tx in load(SEASON, ["mTransactions2"], f"&scoringPeriodId={sp}").get("transactions", []):
+        if tx.get("id") in seen or tx.get("status") != "EXECUTED" or tx.get("type") not in ("WAIVER", "FREEAGENT"):
+            continue
+        seen.add(tx["id"])
+        for it in tx.get("items", []):
+            if it.get("type") == "ADD":
+                k = (it["toTeamId"], it["playerId"])
+                wk = tx.get("scoringPeriodId") or sp
+                if k not in adds or wk < adds[k]["wk"]:
+                    adds[k] = {"tid": it["toTeamId"], "pid": it["playerId"], "wk": wk, "how": "Waivers" if tx["type"] == "WAIVER" else "Free agent"}
+pickups = []
+for (tid, pid), a in adds.items():
+    ws = [p for p in pweeks if p["tid"] == tid and p["pid"] == pid and p["wk"] >= a["wk"]]
+    st = [p for p in ws if p["start"]]
+    if not ws:
+        continue
+    pickups.append({**a, "n": ws[0]["n"], "pos": ws[0]["pos"], "starts": len(st), "pts": r2(sum(p["pts"] for p in st)),
+                    "total": r2(sum(p["pts"] for p in ws))})
+pickups.sort(key=lambda x: -x["pts"])
+
 starts = {}
 for p in starters:
     if p["pos"] in ("K", "D/ST"):
@@ -125,5 +149,6 @@ out = {"leagueId": LEAGUE, "season": SEASON,
        "worstStarts": sorted(starters, key=lambda p: p["pts"])[:10],
        "benchBlunders": sorted(benched, key=lambda p: -p["pts"])[:10],
        "teamMvp": {str(k): {"n": v[0], "pts": v[1]} for k, v in team_mvp.items()},
+       "pickups": pickups,
        "teamLvp": {str(k): v for k, v in team_lvp.items()}}
 print(json.dumps(out, separators=(",", ":")))
