@@ -62,6 +62,37 @@ for y in years:
                   "playoffTeams": ss["playoffTeamCount"], "divisions": [v["name"] for v in ss.get("divisions", [])],
                   "teams": teams, "games": games}
 
+# ---- playoff box scores (ESPN keeps player-level box scores from 2018 on) ----
+SLOT = {0: "QB", 1: "TQB", 2: "RB", 3: "RB/WR", 4: "WR", 5: "WR/TE", 6: "TE", 7: "OP", 16: "D/ST", 17: "K", 23: "FLEX", 20: "Bench", 21: "IR"}
+POSN = {1: "QB", 2: "RB", 3: "WR", 4: "TE", 5: "K", 16: "D/ST"}
+SLOT_ORDER = [0, 1, 2, 3, 4, 5, 6, 23, 7, 16, 17, 20, 21]
+pbox = {}
+for y in years:
+    if y < 2018:
+        continue
+    pw = sorted({g["wk"] for g in seasons[y]["games"] if g["tier"] in ("W", "WC") and g["w"] != "U" or (g["tier"] == "W" and y == SEASON)})
+    for wk in pw:
+        b = load(y, ["mMatchupScore", "mBoxscore"], f"&scoringPeriodId={wk}")
+        for m in b.get("schedule", []):
+            if m["matchupPeriodId"] != wk or m.get("playoffTierType") not in ("WINNERS_BRACKET", "WINNERS_CONSOLATION_LADDER"):
+                continue
+            for side in ("home", "away"):
+                t = m.get(side)
+                if not t or "rosterForCurrentScoringPeriod" not in t:
+                    continue
+                pl = []
+                for e in t["rosterForCurrentScoringPeriod"]["entries"]:
+                    pp = e["playerPoolEntry"]["player"]
+                    proj = next((st.get("appliedTotal") for st in pp.get("stats", []) if st.get("statSourceId") == 1 and st.get("scoringPeriodId") == wk), None)
+                    pl.append({"n": pp["fullName"], "pos": POSN.get(pp.get("defaultPositionId"), "?"), "slot": SLOT.get(e["lineupSlotId"], "?"),
+                               "so": SLOT_ORDER.index(e["lineupSlotId"]) if e["lineupSlotId"] in SLOT_ORDER else 99,
+                               "pts": r2(e["playerPoolEntry"].get("appliedStatTotal")), "proj": r2(proj) if proj is not None else None})
+                pl.sort(key=lambda x: (x["so"], -x["pts"]))
+                for x in pl:
+                    del x["so"]
+                pbox.setdefault(str(y), {}).setdefault(str(wk), {})[str(t["teamId"])] = {
+                    "proj": r2(t.get("totalProjectedPoints")), "pl": pl}
+
 # ---- current season lineup detail (box scores) ----
 SLOTS = {0: [1], 2: [2], 4: [3], 6: [4], 16: [16], 17: [5], 23: [2, 3, 4]}  # lineup slot -> eligible default positions
 counts = {int(k): v for k, v in cur["settings"]["rosterSettings"]["lineupSlotCounts"].items() if v and int(k) in SLOTS}
@@ -226,6 +257,7 @@ out = {"leagueId": LEAGUE, "season": SEASON,
        "benchBlunders": sorted(benched, key=lambda p: -p["pts"])[:10],
        "teamMvp": {str(k): {"n": v[0], "pts": v[1]} for k, v in team_mvp.items()},
        "pickups": pickups,
+       "playoffBox": pbox,
        "trades": trades,
        "rosters": roster_out,
        "teamLvp": {str(k): v for k, v in team_lvp.items()}}
