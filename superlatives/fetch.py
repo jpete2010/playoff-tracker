@@ -159,6 +159,28 @@ for tid, ps in rosters.items():
     rows.sort(key=lambda x: -(x["sp"] + x["bp"]))
     roster_out[str(tid)] = rows
 
+# ---- trades: players who changed teams week to week without a waiver/free-agent add ----
+own = {(p["wk"], p["pid"]): p["tid"] for p in pweeks}
+groups = {}
+for (wk, pid), tid in own.items():
+    prev = own.get((wk - 1, pid))
+    if prev is None or prev == tid or (tid, pid) in adds:
+        continue
+    g = groups.setdefault((wk, min(prev, tid), max(prev, tid)), {})
+    g.setdefault(tid, []).append(pid)
+trades = []
+for (wk, a, b), got in sorted(groups.items()):
+    sides = []
+    for tid in (a, b):
+        pls = []
+        for pid in got.get(tid, []):
+            ws = [p for p in pweeks if p["tid"] == tid and p["pid"] == pid and p["wk"] >= wk]
+            pls.append({"n": ws[0]["n"], "pos": ws[0]["pos"], "sp": r2(sum(p["pts"] for p in ws if p["start"])),
+                        "tot": r2(sum(p["pts"] for p in ws)), "st": sum(1 for p in ws if p["start"]), "wks": len(ws)})
+        pls.sort(key=lambda x: -x["tot"])
+        sides.append({"tid": tid, "got": pls, "sp": r2(sum(x["sp"] for x in pls)), "tot": r2(sum(x["tot"] for x in pls))})
+    trades.append({"wk": wk, "sides": sides})
+
 starts = {}
 for p in starters:
     if p["pos"] in ("K", "D/ST"):
@@ -185,6 +207,7 @@ out = {"leagueId": LEAGUE, "season": SEASON,
        "benchBlunders": sorted(benched, key=lambda p: -p["pts"])[:10],
        "teamMvp": {str(k): {"n": v[0], "pts": v[1]} for k, v in team_mvp.items()},
        "pickups": pickups,
+       "trades": trades,
        "rosters": roster_out,
        "teamLvp": {str(k): v for k, v in team_lvp.items()}}
 print(json.dumps(out, separators=(",", ":")))

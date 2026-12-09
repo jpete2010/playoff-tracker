@@ -79,6 +79,18 @@ tr:last-child td{border-bottom:0}
 .src{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 14px}.src div{border-top:3px solid var(--turf);padding-top:6px}.src b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif}
 .gone td{color:var(--mute)}
 body.lock{overflow:hidden}
+.trs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:14px;margin-bottom:12px}
+.tr{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tr .wk{padding:8px 14px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}
+.tr .sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.tr .sd2{padding:12px 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-content:start}
+.tr .sd2+.sd2{border-left:1px solid var(--line)}
+.gr{grid-row:span 2;font:700 40px/1 "Barlow Condensed",sans-serif;width:52px;text-align:center}
+.gA{color:var(--in)}.gB{color:var(--gold)}.gC{color:light-dark(#c2410c,#fb923c)}.gD,.gF{color:var(--out)}
+.tr ul{grid-column:1/-1;margin:6px 0 0;padding:0;list-style:none;font-size:14px}
+.tr li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;padding:3px 0;border-top:1px dashed var(--line)}
+.tr li>span:last-child{white-space:nowrap;color:var(--mute);margin-left:auto}
+@media(max-width:600px){.tr .sides{grid-template-columns:minmax(0,1fr)}.tr .sd2+.sd2{border-left:0;border-top:1px solid var(--line)}}
 .foot{color:var(--mute);font-size:13px}
 section+section{border-top:1px solid var(--line)}
 @media(max-width:600px){.aw{padding:12px 14px}.aw .who{font-size:20px}.grid{gap:10px}table{font-size:13px}th,td{padding:6px 7px}.pen{flex-basis:84px}}
@@ -101,6 +113,11 @@ section+section{border-top:1px solid var(--line)}
 <section class="band" id="pkSec"><div class="wrap">
   <h2 id="pkH">Best waiver wire pickups</h2><p class="sub">Points each pickup scored in the starting lineup for the team that added him, from the week he was added. Trades don't count.</p>
   <div class="pk"><div><h3>Skill players</h3><div class="scroll"><table id="pkSkill"></table></div></div><div><h3>Streamers: kickers and defenses</h3><div class="scroll"><table id="pkStream"></table></div></div></div>
+</div></section>
+<section class="band" id="trSec"><div class="wrap">
+  <h2 id="trH">Trade grades</h2><p class="sub">Each side is graded on the points its new players scored in its starting lineup after the trade, compared with what it gave up. Bench points are shown but don't count toward the grade.</p>
+  <div class="trs" id="trades"></div>
+  <p class="note">Grade scale, by the net starting points a side gained: A+ 60 or more, A 35, A− 20, B+ 10, B within 10 either way, C+ −10, C −20, D −35, F −60 or worse.</p>
 </div></section>
 <section class="band"><div class="wrap">
   <h2 id="poH">Playoffs</h2><p class="sub" id="poSub"></p>
@@ -182,6 +199,8 @@ function awards(s,st){
     if(up&&up.gap>0)A.push({lab:'Biggest Upset',...tl(T[up.wid]),fig:`Beat ${nm(up.lid)} in week ${up.wk} as a ${f1(up.gap)}-point underdog`,why:"Won while ESPN projected the biggest loss"});
     const bm=(D.booms||[])[0];if(bm)A.push({lab:'Out of Nowhere',...tl(T[bm.tid]),fig:`${bm.n} (${bm.pos}) scored ${f1(bm.pts)} on a ${f1(bm.proj)} projection, week ${bm.wk}`,why:'Starter who beat his projection by the most'});
     const bs=(D.busts||[])[0];if(bs)A.push({lab:'Bust of the Year',...tl(T[bs.tid]),fig:`${bs.n} (${bs.pos}) scored ${f1(bs.pts)} on a ${f1(bs.proj)} projection, week ${bs.wk}`,why:'Starter who missed his projection by the most'});
+    const TR=tradeList().flatMap(t=>t.sides.map(x=>({...x,wk:t.wk,other:t.sides.find(y=>y!==x)})));const hz=TR.sort((a,b)=>b.net-a.net)[0];
+    if(hz&&hz.net>0)A.push({lab:'Heist of the Year',...tl(T[hz.tid]),fig:`Week ${hz.wk} deal with ${nm(hz.other.tid)}: +${f1(hz.net)} net starting points`,why:'Most lopsided trade win'});
     const lv=ts.filter(t=>t.lvp).sort((a,b)=>a.lvp.ppg-b.lvp.ppg)[0];if(lv)A.push({lab:'LVP of the Year',...tl(lv),fig:`${lv.lvp.n} (${lv.lvp.pos}): ${f1(lv.lvp.ppg)} a start over ${lv.lvp.g} starts`,why:'Lowest points per start, 3+ starts, no K or D/ST'});
     const z=D.worstStarts[0];if(z)A.push({lab:'Dud of the Year',...tl(T[z.tid]),fig:`Started ${z.n} (${z.pos}) for ${f1(z.pts)} in week ${z.wk}`,why:'Worst starter performance'});
   }
@@ -227,7 +246,7 @@ function renderSeason(){
   document.getElementById('awSub').textContent=live?`Based on weeks 1 to ${rw}, regular season only.`:'Regular season only.';
   document.getElementById('awards').innerHTML=awards(s,st).map(a=>`<div class="aw"><span class="lab">${esc(a.lab)}</span><span class="who">${esc(a.tm)}</span><span class="mg">${esc(a.mg)}</span><span class="fig">${esc(a.fig)}</span><span class="why">${esc(a.why)}</span></div>`).join('');
   document.getElementById('stH').textContent=`${year} season stats`;
-  renderStats(st,s);renderPickups(s,st);renderBracket(s);
+  renderStats(st,s);renderPickups(s,st);renderTrades(s,st);renderBracket(s);
 }
 
 function renderStats(st,s){
@@ -269,6 +288,15 @@ function renderRoster(){
   const cols=[['n','Player',1],['how','How acquired',1],['span','Weeks'],['st','Starts'],['sp','Pts started'],['spj','Proj started'],['dif','vs proj'],['bp','Pts benched'],['tot','Total']];
   R.sort((a,b)=>{const k=rpSort;if(k==='how')return rpDir*(a.hk-b.hk)||b.tot-a.tot;if(k==='n')return rpDir*-String(a[k]).localeCompare(b[k]);if(k==='span')return rpDir*(a.wks-b.wks);return rpDir*(a[k]-b[k])});
   document.getElementById('rpT').innerHTML=`<thead><tr>${cols.map(([k,l,left])=>`<th class="${left?'l':''}" data-k="${k}">${l}${k===rpSort?(rpDir<0?' ▾':' ▴'):''}</th>`).join('')}</tr></thead><tbody>${R.map(r=>`<tr class="${r.on?'':'gone'}"><td class="l"><span class="tn">${esc(r.n)}</span><span class="mn">${esc(r.pos)}${r.on?'':', no longer on team'}</span></td><td class="l">${esc(r.how)}</td><td>${esc(r.span)}</td><td>${r.st}</td><td>${f1(r.sp)}</td><td>${r.st?f1(r.spj):''}</td><td class="${r.st?(r.dif>0?'pos':r.dif<0?'neg':''):''}">${r.st?(r.dif>0?'+':'')+f1(r.dif):''}</td><td>${f1(r.bp)}</td><td>${f1(r.tot)}</td></tr>`).join('')}</tbody>`;
+}
+const grade=n=>n>=60?'A+':n>=35?'A':n>=20?'A−':n>=10?'B+':n>-10?'B':n>-20?'C+':n>-35?'C':n>-60?'D':'F';
+function tradeList(){return (D.trades||[]).map(t=>{const [a,b]=t.sides;a.net=a.sp-b.sp;b.net=b.sp-a.sp;a.g=grade(a.net);b.g=grade(b.net);return t})}
+function renderTrades(s,st){
+  const sec=document.getElementById('trSec'),TR=tradeList(),on=s.year===D.season&&TR.length;sec.hidden=!on;if(!on)return;
+  document.getElementById('trH').textContent=`${s.year} trade grades`;
+  document.getElementById('trades').innerHTML=TR.map(t=>`<div class="tr"><div class="wk">Week ${t.wk} trade</div><div class="sides">${t.sides.map(x=>{const tm=st.T[x.tid];
+    return `<div class="sd2"><span class="gr g${x.g[0]}">${x.g}</span><span><span class="tn">${esc(tm.name)}</span><span class="mn">${esc(mgr(tm.o))}</span></span><span class="note">${x.net>0?'+':''}${f1(x.net)} net starting pts</span>
+    <ul>${x.got.map(p=>`<li><span>Got ${esc(p.n)} <span class="note">${esc(p.pos)}</span></span><span>${f1(p.sp)} started${p.tot>p.sp?', '+f1(p.tot-p.sp)+' bench':''}</span></li>`).join('')||'<li><span class="note">Nothing that stayed on the roster</span><span></span></li>'}</ul></div>`}).join('')}</div></div>`).join('');
 }
 const live=s=>s.year===D.season&&!champOf(s);
 
