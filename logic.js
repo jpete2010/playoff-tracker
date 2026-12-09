@@ -8,7 +8,8 @@ function makeEngine(D) {
   const done = D.games.filter(g => g.w !== 'U');
   const open = D.games.filter(g => g.w === 'U');
   const basePF = Object.fromEntries(ids.map(i => [i, 0]));
-  for (const g of D.games) { basePF[g.h] += g.hs; basePF[g.a] += g.as; }
+  const basePA = Object.fromEntries(ids.map(i => [i, 0]));
+  for (const g of D.games) { basePF[g.h] += g.hs; basePF[g.a] += g.as; basePA[g.h] += g.as; basePA[g.a] += g.hs; }
 
   // outcome: array of 'H'|'A'|'T' per open game
   function table(outcome, pfAdj) {
@@ -44,7 +45,7 @@ function makeEngine(D) {
     const winners = rank(divs.map(d => d[0]));
     const rest = rank(ids.filter(i => !winners.includes(i)));
     const order = winners.concat(rest);
-    return { order, rec, pf, divWinners: new Set(winners) };
+    return { order, rec, pf, pa: i => basePA[i], divWinners: new Set(winners) };
   }
 
   const n = open.length, N = 1 << n;

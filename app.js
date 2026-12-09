@@ -6,6 +6,7 @@ let D = JSON.parse($('seed').textContent), picks = {}, live = false, mode = 'now
 try { mode = localStorage.getItem('ff-mode') || 'now'; } catch (e) {}
 try { picks = JSON.parse(localStorage.getItem('ff-picks-w14') || '{}'); } catch (e) {}
 const savePicks = () => { try { localStorage.setItem('ff-picks-w14', JSON.stringify(picks)); } catch (e) {} };
+const nm = t => t.name + (t.id === 11 ? ' 😂' : '');
 const fmtTime = iso => new Date(iso).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 
 function render() {
@@ -23,8 +24,8 @@ function render() {
   // headline
   const ins = T.order.slice(0, D.playoffTeams), lastIn = team[ins[ins.length - 1]], firstOut = team[T.order[D.playoffTeams]];
   const scoring = open.some(g => g.hs + g.as > 0);
-  $('headline').textContent = custom ? 'Your what-if: ' + lastIn.name + ' grabs the last spot'
-    : (mode === 'proj' ? 'Projected: ' : scoring ? 'If it ended now, ' : 'Going into Week ' + D.week + ', ') + lastIn.name + ' holds the last spot over ' + firstOut.name;
+  $('headline').textContent = custom ? 'Your what-if: ' + nm(lastIn) + ' grabs the last spot'
+    : (mode === 'proj' ? 'Projected: ' : scoring ? 'If it ended now, ' : 'Going into Week ' + D.week + ', ') + nm(lastIn) + ' holds the last spot over ' + nm(firstOut);
   $('upd').textContent = (live ? 'Live data, updated ' : 'Updated ') + fmtTime(D.updatedAt);
   $('dot').classList.toggle('live', scoring && open.length > 0);
   const cl = D.teams.filter(t => O[t.id].clinched).length, el = D.teams.filter(t => O[t.id].eliminated).length;
@@ -47,19 +48,19 @@ function render() {
       : o.winAndIn ? '<span class="badge b-wi">Win &amp; in</span>' : '<span class="badge b-al">Alive</span>';
     el.className = 'row' + (idx < D.playoffTeams ? ' in' : '');
     el.style.transform = 'translateY(' + idx * RH + 'px)';
-    el.innerHTML = '<span class="seed">' + (idx + 1) + '</span><span class="nm">' + esc(t.name) + '<small>' + esc(div) + (T.divWinners.has(id) ? ' leader' : '') + '</small></span>'
-      + '<span class="num">' + chg + r.w + '-' + r.l + (r.t ? '-' + r.t : '') + '</span><span class="num">' + T.pf(id).toFixed(1) + '</span>'
+    el.innerHTML = '<span class="seed">' + (idx + 1) + '</span><span class="nm">' + esc(nm(t)) + '<small>' + esc(div) + (T.divWinners.has(id) ? ' leader' : '') + '</small></span>'
+      + '<span class="num">' + chg + r.w + '-' + r.l + (r.t ? '-' + r.t : '') + '</span><span class="num">' + T.pf(id).toFixed(1) + '</span><span class="num">' + T.pa(id).toFixed(1) + '</span>'
       + '<span class="num">' + (o.clinched ? '100%' : o.eliminated ? '0%' : Math.round(o.odds * 100) + '%') + '</span>' + badge;
   });
 
   // matchups
   $('games').innerHTML = open.map((g, k) => {
     const h = team[g.h], a = team[g.a], res = outcome[k], pk = picks[key(g)] || '', hp = Math.round((g.hwp ?? .5) * 100);
-    const side = (t, s, pj, on) => '<div class="side' + (on ? ' win' : '') + '"><span class="nm">' + esc(t.name) + '</span><span class="sc">' + s.toFixed(1) + '</span><span class="pr">Projected ' + pj.toFixed(1) + '</span></div>';
+    const side = (t, s, pj, on) => '<div class="side' + (on ? ' win' : '') + '"><span class="nm">' + esc(nm(t)) + '</span><span class="sc">' + s.toFixed(1) + '</span><span class="pr">Projected ' + pj.toFixed(1) + '</span></div>';
     const btn = (v, label) => '<button data-k="' + key(g) + '" data-v="' + v + '" aria-pressed="' + (pk === v) + '">' + esc(label) + '</button>';
     return '<article class="g">' + side(h, g.hs, g.hp ?? 0, res === 'H') + side(a, g.as, g.ap ?? 0, res === 'A')
-      + '<div class="pr" style="margin-top:6px">ESPN win chance: ' + esc(h.name) + ' ' + hp + '%, ' + esc(a.name) + ' ' + (100 - hp) + '%</div><div class="wp" title="ESPN win probability" aria-label="' + esc(h.name) + ' ' + hp + '% to win"><i style="width:' + hp + '%"></i></div>'
-      + '<div class="pick">' + btn('H', h.name + ' wins') + btn('', res === 'N' ? 'Not started' : 'Live') + btn('A', a.name + ' wins') + '</div></article>';
+      + '<div class="pr" style="margin-top:6px">ESPN win chance: ' + esc(nm(h)) + ' ' + hp + '%, ' + esc(nm(a)) + ' ' + (100 - hp) + '%</div><div class="wp" title="ESPN win probability" aria-label="' + esc(nm(h)) + ' ' + hp + '% to win"><i style="width:' + hp + '%"></i></div>'
+      + '<div class="pick">' + btn('H', nm(h) + ' wins') + btn('', res === 'N' ? 'Not started' : 'Live') + btn('A', nm(a) + ' wins') + '</div></article>';
   }).join('') || '<p class="note">All of this week\'s games are final. The ladder above is the final playoff field.</p>';
 }
 
