@@ -6,7 +6,7 @@ let D = JSON.parse($('seed').textContent), picks = {}, live = false, mode = 'now
 try { mode = localStorage.getItem('ff-mode') || 'now'; } catch (e) {}
 try { picks = JSON.parse(localStorage.getItem('ff-picks-w14') || '{}'); } catch (e) {}
 const savePicks = () => { try { localStorage.setItem('ff-picks-w14', JSON.stringify(picks)); } catch (e) {} };
-const nm = t => t.name + (t.id === 11 ? ' 😂' : '');
+const nm = t => t.name;
 const fmtTime = iso => new Date(iso).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 
 function render() {
@@ -49,7 +49,7 @@ function render() {
     el.className = 'row' + (idx < D.playoffTeams ? ' in' : '');
     el.style.transform = 'translateY(' + idx * RH + 'px)';
     el.innerHTML = '<span class="seed">' + (idx + 1) + '</span><span class="nm">' + esc(nm(t)) + '<small>' + esc(div) + (T.divWinners.has(id) ? ' leader' : '') + '</small></span>'
-      + '<span class="num">' + chg + r.w + '-' + r.l + (r.t ? '-' + r.t : '') + '</span><span class="num">' + T.pf(id).toFixed(1) + '</span><span class="num">' + T.pa(id).toFixed(1) + '</span>'
+      + '<span class="num">' + chg + r.w + '-' + r.l + (r.t ? '-' + r.t : '') + '</span><span class="num">' + T.pf(id).toFixed(1) + '</span><span class="num">' + T.pa(id).toFixed(1) + (id === 11 ? ' 😂' : '') + '</span>'
       + '<span class="num">' + (o.clinched ? '100%' : o.eliminated ? '0%' : Math.round(o.odds * 100) + '%') + '</span>' + badge;
   });
 
