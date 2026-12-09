@@ -1,0 +1,27 @@
+<header class="band top"><div class="wrap">
+<p class="kick" id="kick">Brothers league · Week 14 · final regular-season week</p>
+<h1 id="headline">Who's in the playoffs right now</h1>
+<div class="meta"><span><span class="dot" id="dot"></span><span id="upd">Loading scores…</span></span><span id="sum"></span></div>
+</div></header>
+<main class="band"><div class="wrap grid">
+<section aria-labelledby="lt">
+<h2 id="lt">Playoff ladder</h2>
+<div class="pick" id="mode" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:6px"><button data-m="now" aria-pressed="true">If it ended now</button><button data-m="proj" aria-pressed="false">Projected finish</button></div>
+<p class="note" id="modenote" style="margin:0 0 12px;font-size:14px"></p>
+<p class="what" id="what">You're looking at a what-if. The ladder uses your picks, not the live leaders.</p>
+<div class="ladder">
+<div class="lhead"><span>#</span><span>Team</span><span>Record</span><span>Points</span><span>Odds</span><span>Status</span></div>
+<div class="rows" id="rows"></div>
+</div>
+<details class="note"><summary>How this works</summary>
+<p>Six teams make the playoffs. The three division winners take seeds 1 to 3, and the next three best records get seeds 4 to 6. Ties go to head-to-head record among the tied teams, then total points for. This matches ESPN's seeding for every team going into Week 14.</p>
+<p><b>If it ended now</b> counts games in progress for whoever is leading and ignores games that haven't started, so before kickoff it matches ESPN's standings page. <b>Projected finish</b> counts every game for the team ESPN's live win probability favors. <b>Odds</b> weight all 64 win/loss combinations of this week's six games by those probabilities. <b>Clinched</b> means in no matter what happens. <b>Win &amp; in</b> means a win gets them in no matter what else happens. <b>Out</b> means no combination gets them in. Points-for tiebreaks use points scored so far, so odds can shift as scores move even if no leader changes.</p>
+<p>Scores refresh every so often during games while the tracker is being updated. Check ESPN for official results.</p>
+</details>
+</section>
+<section aria-labelledby="gt">
+<div class="bar"><h2 id="gt" style="margin:0">This week's matchups</h2><button class="reset" id="reset" hidden>Back to live</button></div>
+<p class="note" style="margin:0 0 12px">Tap a team to make them the winner and watch the ladder change.</p>
+<div class="games" id="games"></div>
+</section>
+</div></main>

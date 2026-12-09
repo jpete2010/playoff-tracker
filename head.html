@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Playoff race tracker</title>
+<meta name="claude:search" content="A live fantasy football playoff race page for a 12-team ESPN league in its final regular-season week. It shows the standings ladder with a yellow playoff cut line, live matchup scores, playoff odds and clinch status, and lets you pick winners to see what-if scenarios. Looks like a TV broadcast standings graphic on a turf-green band.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sports desk on game day, quick and confident.
+   IDEA: the TV broadcast standings graphic, with the yellow first-down line as the playoff cut.
+   PICTURE: the 12-team ladder, rows sliding as results swing, a glowing yellow line after seed 6.
+   COLOUR and TYPE: turf green field, chalk white, broadcast yellow; Barlow Condensed + Barlow.
+   LAYOUT: green band with live headline, ladder left, matchups right; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f4,#0d1410);--card:light-dark(#fff,#16201a);--ink:light-dark(#111611,#e9efe9);--mute:light-dark(#5b665d,#9fb0a3);--line:light-dark(#dde3dc,#26332a);--turf:#14532d;--turf2:#0f3f22;--yel:#ffd60a;--in:light-dark(#15803d,#4ade80);--out:light-dark(#b91c1c,#f87171)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}
+.top{background:linear-gradient(180deg,var(--turf),var(--turf2));color:#fff;position:relative;overflow:hidden}
+.top::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),rgba(255,255,255,.09) calc(10% - 2px) 10%);pointer-events:none}
+.wrap{max-width:1240px;margin:0 auto;position:relative}
+h1{font:700 clamp(32px,5vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 10px;text-wrap:balance}
+.kick{font-weight:600;opacity:.85;margin:0 0 6px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:15px;opacity:.92}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--yel);margin-right:6px;vertical-align:1px}
+.dot.live{animation:pulse 1.6s infinite}@keyframes pulse{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.dot.live{animation:none}.row{transition:none!important}}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}
+.ladder{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.lhead,.row{display:grid;grid-template-columns:34px minmax(0,1fr) 62px 74px 62px 92px;gap:8px;align-items:center;padding:0 14px}
+.lhead{font-size:13px;color:var(--mute);height:36px;border-bottom:1px solid var(--line)}
+.lhead span:nth-child(n+3),.row>span:nth-child(n+3){text-align:right}
+.rows{position:relative}
+.row{position:absolute;left:0;right:0;height:56px;border-bottom:1px solid var(--line);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.seed{font:700 22px "Barlow Condensed",sans-serif;color:var(--mute)}
+.row.in .seed{color:var(--ink)}
+.nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small{display:block;font-weight:500;font-size:13px;color:var(--mute)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.chg{font-size:13px;font-weight:600;color:var(--in)}.chg.l{color:var(--out)}
+.badge{justify-self:end;font-size:13px;font-weight:600;padding:3px 8px;border-radius:99px;white-space:nowrap;border:1px solid currentColor}
+.b-cl{background:var(--in);color:#fff;border-color:transparent}.b-wi{color:var(--in)}.b-al{color:var(--mute)}.b-el{color:var(--out);opacity:.8}
+.cut{position:absolute;left:0;right:0;height:6px;margin-top:-3px;background:var(--yel);box-shadow:0 0 14px rgba(255,214,10,.75);z-index:2}
+.cut b{position:absolute;right:12px;top:-11px;background:var(--yel);color:#111;font:700 13px/1 "Barlow Condensed",sans-serif;padding:5px 8px;border-radius:4px;letter-spacing:.02em}
+.games{display:grid;gap:12px}
+.g{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.side{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;padding:4px 0}
+.side .nm{font-size:16px}.sc{font:700 26px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.pr{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.side.win .nm::after{content:" ◀";color:var(--in);font-size:13px}
+.wp{height:6px;border-radius:3px;background:var(--line);margin:8px 0 10px;overflow:hidden;display:flex}
+.wp i{background:var(--turf);display:block}
+:root[data-theme=dark] .wp i{background:var(--in)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .wp i{background:var(--in)}}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pick button{min-height:44px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;font:600 14px Barlow,sans-serif;cursor:pointer;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick button[aria-pressed=true]{background:var(--turf);color:#fff;border-color:var(--turf)}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.reset{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--yel);color:#111;font:700 15px Barlow,sans-serif;cursor:pointer}
+.note{font-size:15px;color:var(--mute);max-width:70ch}
+.what{background:var(--yel);color:#111;padding:8px 12px;border-radius:10px;font-weight:600;margin:0 0 12px;display:none}
+.what.on{display:block}
+details{margin-top:8px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+@media(max-width:600px){.lhead,.row{grid-template-columns:26px minmax(0,1fr) 50px 46px 74px;padding:0 10px}.lhead span:nth-child(4),.row>span:nth-child(4){display:none}.badge{font-size:12px;padding:2px 6px}.nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:15px;line-height:1.2}.nm small{display:none}}
+</style></head><body>

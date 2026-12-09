@@ -1,0 +1,38 @@
+name: Refresh tracker
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    # Every 5 minutes during NFL game windows (times are UTC):
+    # Sunday 1pm ET onward, and Thu/Sun/Mon nights until about midnight ET.
+    - cron: '*/5 17-23 * * 0'
+    - cron: '*/5 0-5 * * 1,2,5'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull ESPN data
+        env:
+          ESPN_COOKIE: ${{ secrets.ESPN_COOKIE }}
+        run: |
+          mkdir -p site
+          python3 refresh.py > site/data.json
+          python3 build.py site/data.json site/index.html /tmp/payload.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
