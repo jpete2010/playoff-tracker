@@ -8,6 +8,8 @@ on:
     # Sunday 1pm ET onward, and Thu/Sun/Mon nights until about midnight ET.
     - cron: '*/5 17-23 * * 0'
     - cron: '*/5 0-5 * * 1,2,5'
+    # Daily at about 6am Central so the superlatives page picks up waivers and trades.
+    - cron: '17 12 * * *'
 permissions:
   contents: read
   pages: write
@@ -30,6 +32,15 @@ jobs:
           mkdir -p site
           python3 refresh.py > site/data.json
           python3 build.py site/data.json site/index.html /tmp/payload.json
+      - name: Build superlatives page
+        continue-on-error: true
+        env:
+          ESPN_COOKIE: ${{ secrets.ESPN_COOKIE }}
+        run: |
+          mkdir -p site/superlatives/boxes
+          cp superlatives/boxes/*.json site/superlatives/boxes/
+          python3 superlatives/fetch.py site/superlatives/boxes > /tmp/superlatives.json
+          python3 superlatives/build.py /tmp/superlatives.json site/superlatives/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

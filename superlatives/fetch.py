@@ -74,6 +74,9 @@ if BOX_DIR:
     for y in years:
         if y < 2018:
             continue
+        if y != SEASON and os.path.exists(os.path.join(BOX_DIR, f"{y}.json")):
+            box_years.append(y)  # past seasons don't change: reuse the saved file
+            continue
         wks = sorted({g["wk"] for g in seasons[y]["games"] if g["w"] != "U" or (y == SEASON and g["wk"] == cur["status"].get("currentMatchupPeriod"))})
         out_y = {}
         for wk in wks:
