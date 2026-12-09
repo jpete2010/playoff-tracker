@@ -422,13 +422,13 @@ function renderAT(){
   document.getElementById('atSub').textContent=`${D.seasons.length} seasons on ESPN, ${years[0]} to ${years[years.length-1]}. Finishes and titles count completed seasons only (${fin.length}); records and wins include ${D.season} so far.`;
   const el=document.getElementById('atBody');
   if(atTab==='managers'){
-    const cols=[['n','Manager',1],['seasons','Seasons'],['w','W-L'],['pct','Win %'],['ppg','Pts/game'],['po','Playoffs'],['titles','Big Rs'],['ru','Runner-up'],['last','Last place'],['avgFin','Avg finish'],['best','Best']];
+    const cols=[['n','Manager',1],['seasons','Seasons'],['w','W-L'],['pct','Win %'],['ppg','Pts/game'],['po','Playoffs'],['titles','Big Rs'],['ru','Runner-up'],['last','Sackos'],['avgFin','Avg finish'],['best','Best']];
     const ms=Object.values(AT.M).map(m=>({...m,n:mgrFull(m.o)}));
     ms.sort((a,b)=>{const k=atSort;if(k==='n')return atDir*-a.n.localeCompare(b.n);const asc=['avgFin','best'].includes(k);return (asc?-1:1)*atDir*(a[k]-b[k])||(b.pct-a.pct)});
     const cell=(m,k)=>k==='n'?`<td class="l"><span class="tn">${esc(m.n)}</span></td>`:k==='w'?`<td>${m.w}-${m.l}${m.t?'-'+m.t:''}</td>`:k==='pct'?`<td>${(m.pct*100).toFixed(1)}%</td>`:k==='ppg'?`<td>${f1(m.ppg)}</td>`:k==='avgFin'?`<td>${m.fins.length?f1(m.avgFin):''}</td>`:k==='best'?`<td>${m.best<99?m.best:''}</td>`:`<td>${m[k]}</td>`;
     el.innerHTML=`<div class="scroll"><table id="atT"><thead><tr>${cols.map(([k,l,left])=>`<th class="${left?'l':''}" data-k="${k}">${l}${k===atSort?(atDir<0?' ▾':' ▴'):''}</th>`).join('')}</tr></thead><tbody>${ms.map(m=>`<tr class="${m.o===ME_OWNER?'me':''}">${cols.map(([k])=>cell(m,k)).join('')}</tr>`).join('')}</tbody></table></div><p class="note">Win % and points per game are regular season. Playoffs counts trips to the winners' bracket.</p>`;
   } else if(atTab==='champs'){
-    el.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th class="l">Season</th><th class="l">Big R Memorial Trophy</th><th class="l">Runner-up</th><th class="l">Last place</th></tr></thead><tbody>${[...D.seasons].reverse().map(s=>{
+    el.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th class="l">Season</th><th class="l">Big R Memorial Trophy</th><th class="l">Runner-up</th><th class="l">Sacko</th></tr></thead><tbody>${[...D.seasons].reverse().map(s=>{
       const by=f=>s.teams.find(t=>t.fin===f),c=by(1),r=by(2),l=by(s.teams.length);const td=t=>`<td class="l">${t?`<span class="tn">${esc(t.name)}</span><span class="mn">${esc(mgrFull(t.o))}, ${t.w}-${t.l}${t.t?'-'+t.t:''}</span>`:'<span class="note">In progress</span>'}</td>`;
       return `<tr><td class="l"><span class="tn">${s.year}</span></td>${td(c)}${td(r)}${td(l)}</tr>`}).join('')}</tbody></table></div>`;
   } else if(atTab==='records'){
