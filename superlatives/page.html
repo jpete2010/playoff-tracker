@@ -260,14 +260,14 @@ let rpTid=null,rpSort='tot',rpDir=-1,rpLast=null;
 function openRoster(tid){rpTid=tid;rpLast=document.activeElement;renderRoster();const ov=document.getElementById('ov');ov.hidden=false;document.body.classList.add('lock');ov.querySelector('.panel').focus()}
 function closeRoster(){document.getElementById('ov').hidden=true;document.body.classList.remove('lock');rpLast&&rpLast.focus&&rpLast.focus()}
 function renderRoster(){
-  const s=SE[D.season],t=s.teams.find(x=>x.id===rpTid),R=(D.rosters[rpTid]||[]).map(r=>({...r,tot:r.sp+r.bp,spj:r.spj||0,dif:r.sp-(r.spj||0),src:r.how.split(',')[0]}));
+  const s=SE[D.season],t=s.teams.find(x=>x.id===rpTid),R=(D.rosters[rpTid]||[]).map(r=>({...r,tot:r.sp+r.bp,spj:r.spj||0,dif:r.sp-(r.spj||0),hk:(m=>m?+m[1]:null)(r.how.match(/round (\d+)/))??100+(+(r.how.match(/week (\d+)/)||[0,parseInt(r.span)])[1])+(r.how==='Trade'?.5:0),src:r.how.split(',')[0]}));
   document.getElementById('rpH').textContent=t.name;
   document.getElementById('rpSub').textContent=`${mgrFull(t.o)} · ${t.w}-${t.l}${t.t?'-'+t.t:''} · ${R.length} players used in ${D.season}`;
   const grp=k=>R.filter(r=>r.src===k||(k==='Pickups'&&(r.src==='Free agent'||r.src==='Waivers'))).reduce((a,r)=>a+r.sp,0);
   const tot=R.reduce((a,r)=>a+r.sp,0)||1;
   document.getElementById('rpSrc').innerHTML=[['Drafted','From the draft'],['Pickups','From pickups'],['Trade','From trades']].map(([k,l])=>{const v=grp(k);return `<div><span class="note">${l}</span><b>${f1(v)}</b><span class="note">${Math.round(v/tot*100)}% of started points</span></div>`}).join('');
   const cols=[['n','Player',1],['how','How acquired',1],['span','Weeks'],['st','Starts'],['sp','Pts started'],['spj','Proj started'],['dif','vs proj'],['bp','Pts benched'],['tot','Total']];
-  R.sort((a,b)=>{const k=rpSort;if(k==='n'||k==='how')return rpDir*-String(a[k]).localeCompare(b[k]);if(k==='span')return rpDir*(a.wks-b.wks);return rpDir*(a[k]-b[k])});
+  R.sort((a,b)=>{const k=rpSort;if(k==='how')return rpDir*(a.hk-b.hk)||b.tot-a.tot;if(k==='n')return rpDir*-String(a[k]).localeCompare(b[k]);if(k==='span')return rpDir*(a.wks-b.wks);return rpDir*(a[k]-b[k])});
   document.getElementById('rpT').innerHTML=`<thead><tr>${cols.map(([k,l,left])=>`<th class="${left?'l':''}" data-k="${k}">${l}${k===rpSort?(rpDir<0?' ▾':' ▴'):''}</th>`).join('')}</tr></thead><tbody>${R.map(r=>`<tr class="${r.on?'':'gone'}"><td class="l"><span class="tn">${esc(r.n)}</span><span class="mn">${esc(r.pos)}${r.on?'':', no longer on team'}</span></td><td class="l">${esc(r.how)}</td><td>${esc(r.span)}</td><td>${r.st}</td><td>${f1(r.sp)}</td><td>${r.st?f1(r.spj):''}</td><td class="${r.st?(r.dif>0?'pos':r.dif<0?'neg':''):''}">${r.st?(r.dif>0?'+':'')+f1(r.dif):''}</td><td>${f1(r.bp)}</td><td>${f1(r.tot)}</td></tr>`).join('')}</tbody>`;
 }
 const live=s=>s.year===D.season&&!champOf(s);
