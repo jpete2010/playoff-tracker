@@ -108,8 +108,11 @@ for p in starters:
 # ---- waiver / free-agent pickups: points scored as a starter for the team that added them ----
 adds = {}
 seen = set()
-for sp in range(1, (max(done_weeks) if done_weeks else 1) + 1):
-    for tx in load(SEASON, ["mTransactions2"], f"&scoringPeriodId={sp}").get("transactions", []):
+txcache = {}
+latest_tx = (max(done_weeks) if done_weeks else 0) + 1
+for sp in range(1, latest_tx + 1):
+    txcache[sp] = load(SEASON, ["mTransactions2"], f"&scoringPeriodId={sp}").get("transactions", [])
+    for tx in txcache[sp]:
         if tx.get("id") in seen or tx.get("status") != "EXECUTED" or tx.get("type") not in ("WAIVER", "FREEAGENT"):
             continue
         seen.add(tx["id"])
@@ -159,27 +162,43 @@ for tid, ps in rosters.items():
     rows.sort(key=lambda x: -(x["sp"] + x["bp"]))
     roster_out[str(tid)] = rows
 
-# ---- trades: players who changed teams week to week without a waiver/free-agent add ----
-own = {(p["wk"], p["pid"]): p["tid"] for p in pweeks}
-groups = {}
-for (wk, pid), tid in own.items():
-    prev = own.get((wk - 1, pid))
-    if prev is None or prev == tid or (tid, pid) in adds:
-        continue
-    g = groups.setdefault((wk, min(prev, tid), max(prev, tid)), {})
-    g.setdefault(tid, []).append(pid)
+# ---- trades: ESPN's league activity feed (messageTypeId 244 = player moved in an accepted trade) ----
+comm_url = (f"{BASE}/seasons/{SEASON}/segments/0/leagues/{LEAGUE}/communication/?view=kona_league_communication")
+flt = {"topics": {"filterType": {"value": ["ACTIVITY_TRANSACTIONS"]}, "limit": 500, "limitPerMessageSet": {"value": 50},
+                  "offset": 0, "sortMessageDate": {"sortPriority": 1, "sortAsc": False}, "filterIncludeMessageTypeIds": {"value": [244]}}}
+comm = json.load(urllib.request.urlopen(urllib.request.Request(comm_url, headers={**HDRS, "x-fantasy-filter": json.dumps(flt)}), timeout=60))
+# map a timestamp to the scoring period it falls in, using executed transactions' dates
+stamps = sorted((tx["proposedDate"], tx["scoringPeriodId"]) for sp in range(1, latest_tx + 1) for tx in txcache.get(sp, [])
+                if tx.get("proposedDate") and tx.get("scoringPeriodId"))
+def period_of(ms):
+    sp = 1
+    for d0, p0 in stamps:
+        if d0 <= ms: sp = p0
+        else: break
+    return sp
+pname = {p["pid"]: (p["n"], p["pos"]) for p in pweeks}
 trades = []
-for (wk, a, b), got in sorted(groups.items()):
+for topic in comm.get("topics", []):
+    msgs = [m for m in topic.get("messages", []) if m.get("messageTypeId") == 244]
+    if not msgs:
+        continue
+    sp = period_of(topic.get("date", 0))
+    teams = sorted({m["from"] for m in msgs} | {m["to"] for m in msgs})
     sides = []
-    for tid in (a, b):
+    for tid in teams:
         pls = []
-        for pid in got.get(tid, []):
-            ws = [p for p in pweeks if p["tid"] == tid and p["pid"] == pid and p["wk"] >= wk]
-            pls.append({"n": ws[0]["n"], "pos": ws[0]["pos"], "sp": r2(sum(p["pts"] for p in ws if p["start"])),
+        for m in msgs:
+            if m["to"] != tid:
+                continue
+            pid = m["targetId"]
+            ws = [p for p in pweeks if p["tid"] == tid and p["pid"] == pid and p["wk"] >= sp]
+            n, pos = pname.get(pid, (f"Player {pid}", "?"))
+            pls.append({"n": n, "pos": pos, "sp": r2(sum(p["pts"] for p in ws if p["start"])),
                         "tot": r2(sum(p["pts"] for p in ws)), "st": sum(1 for p in ws if p["start"]), "wks": len(ws)})
         pls.sort(key=lambda x: -x["tot"])
         sides.append({"tid": tid, "got": pls, "sp": r2(sum(x["sp"] for x in pls)), "tot": r2(sum(x["tot"] for x in pls))})
-    trades.append({"wk": wk, "sides": sides})
+    trades.append({"wk": sp, "date": topic.get("date"), "sides": sides})
+trades.sort(key=lambda t: t["date"] or 0)
 
 starts = {}
 for p in starters:
