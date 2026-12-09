@@ -97,7 +97,7 @@ section+section{border-top:1px solid var(--line)}
 @media(prefers-reduced-motion:reduce){.pen{transition:none}}
 </style></head><body>
 <header class="band top"><div class="wrap">
-  <p class="kick" id="kick">League almanac</p>
+  <p class="kick" id="kick">League Almanac</p>
   <h1 id="title">Season superlatives</h1>
   <p class="lede" id="lede"></p>
   <div class="rafters" id="rafters" aria-label="Pick a season"></div>
@@ -229,7 +229,7 @@ let sortKey='w',sortDir=-1;
 
 function renderRafters(){
   document.getElementById('rafters').innerHTML=years.map(y=>{const s=SE[y],c=champOf(s);
-    return `<button class="pen${c?'':' tbd'}${y===year?' on':''}" data-y="${y}" aria-pressed="${y===year}"><span class="y">${y}</span><span class="c">${c?esc(mgr(c.o)):'Title TBD'}</span><span class="tm">${c?esc(c.name):'Playoffs Dec 19'}</span></button>`}).join('');
+    return `<button class="pen${c?'':' tbd'}${y===year?' on':''}" data-y="${y}" aria-pressed="${y===year}"><span class="y">${y}</span><span class="c">${c?esc(mgr(c.o)):'Trophy TBD'}</span><span class="tm">${c?esc(c.name):'Playoffs Dec 19'}</span></button>`}).join('');
   const on=document.querySelector('.pen.on');on&&on.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 
@@ -237,11 +237,11 @@ function renderSeason(){
   const s=SE[year],st=seasonStats(s),c=champOf(s),live=year===D.season;
   const ts=Object.values(st.T).filter(t=>t.gp);
   const lead=[...ts].sort((a,b)=>b.pf-a.pf)[0];
-  document.getElementById('kick').textContent=`${s.league} league almanac, ${years[0]} to ${years[years.length-1]}`;
-  document.getElementById('title').textContent=c?`${c.name} won the ${year} title`:lead?`${lead.name} leads ${year} in scoring`:`${year} season`;
+  document.getElementById('kick').textContent=`${s.league} League Almanac, ${years[0]} to ${years[years.length-1]}`;
+  document.getElementById('title').textContent=c?`${c.name} won the ${year} Big R Memorial Trophy`:lead?`${lead.name} leads ${year} in scoring`:`${year} season`;
   const rw=st.weeks.length;
   document.getElementById('lede').textContent=c?`${mgrFull(c.o)} went ${c.w}-${c.l}${c.t?'-'+c.t:''} in the regular season and finished first of ${s.teams.length}. Pick any pennant to open that season.`
-    :`Through ${rw} of ${s.regWeeks} regular-season weeks. Superlatives update as games finish, and the bracket fills in once the playoffs start. Pick a pennant to see a past season.`;
+    :`Through ${rw} of ${s.regWeeks} regular-season weeks. Superlatives update as games finish, and the bracket fills in once the playoffs start. The Big R Memorial Trophy goes to the playoff champion. Pick a pennant to see a past season.`;
   document.getElementById('awH').textContent=`${year} superlatives`;
   document.getElementById('awSub').textContent=live?`Based on weeks 1 to ${rw}, regular season only.`:'Regular season only.';
   document.getElementById('awards').innerHTML=awards(s,st).map(a=>`<div class="aw"><span class="lab">${esc(a.lab)}</span><span class="who">${esc(a.tm)}</span><span class="mg">${esc(a.mg)}</span><span class="fig">${esc(a.fig)}</span><span class="why">${esc(a.why)}</span></div>`).join('');
@@ -302,7 +302,7 @@ const live=s=>s.year===D.season&&!champOf(s);
 
 function renderBracket(s){
   const b=bracketOf(s),el=document.getElementById('bracket'),T=Object.fromEntries(s.teams.map(t=>[t.id,t]));
-  document.getElementById('poH').textContent=`${year} playoffs`;
+  document.getElementById('poH').textContent=`${year} playoffs: the chase for the Big R Memorial Trophy`;
   if(!b){el.innerHTML='<p class="note">No playoff data for this season.</p>';document.getElementById('poSub').textContent='';return}
   document.getElementById('poSub').textContent=b.projected?`The playoffs haven't started. This is the bracket if the season ended today, using ESPN's current seeds; it locks after week ${s.regWeeks} and fills in with scores each week.`
     :`${s.playoffTeams} teams made it. Seeds are from the end of the regular season.`;
@@ -333,19 +333,19 @@ function allTime(){
 const AT=allTime();
 let atTab='managers',atSort='titles',atDir=-1;
 function renderAT(){
-  const tabs=[['managers','Managers'],['champs','Champions'],['records','Records'],['h2h','Head to head']];
+  const tabs=[['managers','Managers'],['champs','Big R winners'],['records','Records'],['h2h','Head to head']];
   document.getElementById('atTabs').innerHTML=tabs.map(([k,l])=>`<button data-t="${k}" class="${k===atTab?'on':''}" aria-pressed="${k===atTab}">${l}</button>`).join('');
   const fin=D.seasons.filter(s=>champOf(s));
   document.getElementById('atSub').textContent=`${D.seasons.length} seasons on ESPN, ${years[0]} to ${years[years.length-1]}. Finishes and titles count completed seasons only (${fin.length}); records and wins include ${D.season} so far.`;
   const el=document.getElementById('atBody');
   if(atTab==='managers'){
-    const cols=[['n','Manager',1],['seasons','Seasons'],['w','W-L'],['pct','Win %'],['ppg','Pts/game'],['po','Playoffs'],['titles','Titles'],['ru','Runner-up'],['last','Last place'],['avgFin','Avg finish'],['best','Best']];
+    const cols=[['n','Manager',1],['seasons','Seasons'],['w','W-L'],['pct','Win %'],['ppg','Pts/game'],['po','Playoffs'],['titles','Big Rs'],['ru','Runner-up'],['last','Last place'],['avgFin','Avg finish'],['best','Best']];
     const ms=Object.values(AT.M).map(m=>({...m,n:mgrFull(m.o)}));
     ms.sort((a,b)=>{const k=atSort;if(k==='n')return atDir*-a.n.localeCompare(b.n);const asc=['avgFin','best'].includes(k);return (asc?-1:1)*atDir*(a[k]-b[k])||(b.pct-a.pct)});
     const cell=(m,k)=>k==='n'?`<td class="l"><span class="tn">${esc(m.n)}</span></td>`:k==='w'?`<td>${m.w}-${m.l}${m.t?'-'+m.t:''}</td>`:k==='pct'?`<td>${(m.pct*100).toFixed(1)}%</td>`:k==='ppg'?`<td>${f1(m.ppg)}</td>`:k==='avgFin'?`<td>${m.fins.length?f1(m.avgFin):''}</td>`:k==='best'?`<td>${m.best<99?m.best:''}</td>`:`<td>${m[k]}</td>`;
     el.innerHTML=`<div class="scroll"><table id="atT"><thead><tr>${cols.map(([k,l,left])=>`<th class="${left?'l':''}" data-k="${k}">${l}${k===atSort?(atDir<0?' ▾':' ▴'):''}</th>`).join('')}</tr></thead><tbody>${ms.map(m=>`<tr class="${m.o===ME_OWNER?'me':''}">${cols.map(([k])=>cell(m,k)).join('')}</tr>`).join('')}</tbody></table></div><p class="note">Win % and points per game are regular season. Playoffs counts trips to the winners' bracket.</p>`;
   } else if(atTab==='champs'){
-    el.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th class="l">Season</th><th class="l">Champion</th><th class="l">Runner-up</th><th class="l">Last place</th></tr></thead><tbody>${[...D.seasons].reverse().map(s=>{
+    el.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th class="l">Season</th><th class="l">Big R Memorial Trophy</th><th class="l">Runner-up</th><th class="l">Last place</th></tr></thead><tbody>${[...D.seasons].reverse().map(s=>{
       const by=f=>s.teams.find(t=>t.fin===f),c=by(1),r=by(2),l=by(s.teams.length);const td=t=>`<td class="l">${t?`<span class="tn">${esc(t.name)}</span><span class="mn">${esc(mgrFull(t.o))}, ${t.w}-${t.l}${t.t?'-'+t.t:''}</span>`:'<span class="note">In progress</span>'}</td>`;
       return `<tr><td class="l"><span class="tn">${s.year}</span></td>${td(c)}${td(r)}${td(l)}</tr>`}).join('')}</tbody></table></div>`;
   } else if(atTab==='records'){
@@ -366,7 +366,7 @@ function renderAT(){
     t=top(st,(a,b)=>(b.w/b.gp-a.w/a.gp)||b.pf-a.pf)[0];R.push(['Best record',`${t.w}-${t.l}${t.t?'-'+t.t:''}`,sl(t)]);
     t=top(st,(a,b)=>(a.w/a.gp-b.w/b.gp)||a.pf-b.pf)[0];R.push(['Worst record',`${t.w}-${t.l}${t.t?'-'+t.t:''}`,sl(t)]);
     const ms=Object.values(AT.M);let m=[...ms].sort((a,b)=>b.titles-a.titles)[0];const tied=ms.filter(z=>z.titles===m.titles).map(z=>mgrFull(z.o));
-    R.push(['Most titles',`${m.titles}`,esc(tied.join(', '))]);
+    R.push(['Most Big R Memorial Trophies',`${m.titles}`,esc(tied.join(', '))]);
     el.innerHTML=`<div class="rec">${R.map(([a,b,c])=>`<div><span class="note">${a}</span><b>${b}</b><span>${c}</span></div>`).join('')}</div><p class="note">Single-game records include playoff and consolation games.</p>`;
   } else {
     const cur=SE[D.season].teams.map(t=>t.o);const order=[ME_OWNER,...cur.filter(o=>o!==ME_OWNER)];
