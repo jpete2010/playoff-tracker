@@ -83,7 +83,16 @@ async function poll() {
     if (r.ok) { const n = await r.json(); if (n && n.teams && n.games && n.updatedAt > D.updatedAt) { D = n; live = true; render(); } }
   } catch (e) {}
 }
-if (location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.hostname)) { poll(); setInterval(poll, 60000); }
+// on github.io, also read the live-data branch (updated every 2 minutes during games)
+const gh = location.hostname.match(/^([^.]+)\.github\.io$/), ghRepo = gh && location.pathname.split('/')[1];
+async function pollLive() {
+  if (!gh || !ghRepo) return;
+  try {
+    const r = await fetch('https://api.github.com/repos/' + gh[1] + '/' + ghRepo + '/contents/data.json?ref=live-data&t=' + Date.now(), { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' });
+    if (r.ok) { const n = await r.json(); if (n && n.teams && n.games && n.updatedAt > D.updatedAt) { D = n; live = true; render(); } }
+  } catch (e) {}
+}
+if (location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.hostname)) { poll(); pollLive(); setInterval(poll, 60000); setInterval(pollLive, 90000); }
 
 // live updates from the shared store
 (async () => {

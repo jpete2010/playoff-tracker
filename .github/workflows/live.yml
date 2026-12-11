@@ -1,0 +1,48 @@
+name: Live scores
+# One long-running job per game window that pulls ESPN every 2 minutes and
+# pushes data.json to the live-data branch. The page reads it from there.
+# Hourly starts are backups in case GitHub delays or skips a scheduled run;
+# only one loop runs at a time.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '3 17-23 * * 0'
+    - cron: '3 0-5 * * 1,2,5'
+permissions:
+  contents: write
+concurrency:
+  group: live-scores
+  cancel-in-progress: false
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh every 2 minutes during the game window
+        env:
+          ESPN_COOKIE: ${{ secrets.ESPN_COOKIE }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          in_window() {
+            dow=$(date -u +%w); hr=$(date -u +%H)
+            if [ "$dow" = 0 ] && [ "$hr" -ge 17 ]; then return 0; fi
+            case "$dow" in 1|2|5) [ "$hr" -lt 6 ] && return 0;; esac
+            return 1
+          }
+          start=$(date +%s)
+          first=1
+          while [ $first = 1 ] || { in_window && [ $(( $(date +%s) - start )) -lt 20400 ]; }; do
+            first=0
+            mkdir -p /tmp/out
+            if python3 refresh.py > /tmp/out/data.json.new; then
+              mv /tmp/out/data.json.new /tmp/out/data.json
+              (cd /tmp/out && rm -rf .git && git init -q -b live-data && git add data.json &&
+                git -c user.name=tracker-bot -c user.email=tracker-bot@users.noreply.github.com commit -qm "live data $(date -u +%FT%TZ)" &&
+                git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" live-data) \
+                && echo "pushed $(date -u +%T)" || echo "push failed $(date -u +%T)"
+            else
+              echo "ESPN pull failed $(date -u +%T)"
+            fi
+            sleep 120
+          done
